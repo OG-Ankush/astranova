@@ -1273,6 +1273,54 @@ export default function AstraNovaApp() {
                   Explore. Understand. Imagine the Universe. Interactive astronomy education for the next generation.
                 </p>
               </div>
+
+              {/* Coming Soon: AI / Intelligence */}
+              <div className="bg-gradient-to-br from-fuchsia-950/30 to-slate-900/40 border border-fuchsia-500/25 rounded-2xl p-6 space-y-4 hover:border-fuchsia-400/60 transition-all">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Brain className="h-6 w-6 text-fuchsia-300" />
+                    <h3 className="text-lg font-bold text-slate-100">AI / Intelligence</h3>
+                  </div>
+                  <span className="text-[10px] bg-fuchsia-950/80 text-fuchsia-300 px-2 py-0.5 rounded border border-fuchsia-800/70 whitespace-nowrap">
+                    COMING SOON
+                  </span>
+                </div>
+                <p className="text-xs text-slate-300 font-sans leading-relaxed">
+                  Intelligent systems designed to help people think deeper, create faster, and navigate what comes next.
+                </p>
+              </div>
+
+              {/* Coming Soon: Interactive / Game Technology */}
+              <div className="bg-gradient-to-br from-indigo-950/35 to-slate-900/40 border border-indigo-500/25 rounded-2xl p-6 space-y-4 hover:border-indigo-400/60 transition-all">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Play className="h-6 w-6 text-indigo-300" />
+                    <h3 className="text-lg font-bold text-slate-100">Interactive / Game Technology</h3>
+                  </div>
+                  <span className="text-[10px] bg-indigo-950/80 text-indigo-300 px-2 py-0.5 rounded border border-indigo-800/70 whitespace-nowrap">
+                    COMING SOON
+                  </span>
+                </div>
+                <p className="text-xs text-slate-300 font-sans leading-relaxed">
+                  Immersive experiences where playful interaction, simulation, and meaningful discovery meet.
+                </p>
+              </div>
+
+              {/* NOVUS Labs */}
+              <div className="bg-gradient-to-br from-amber-950/25 to-slate-900/40 border border-amber-500/25 rounded-2xl p-6 space-y-4 hover:border-amber-400/60 transition-all">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-6 w-6 text-amber-300" />
+                    <h3 className="text-lg font-bold text-slate-100">NOVUS Labs</h3>
+                  </div>
+                  <span className="text-[10px] bg-amber-950/80 text-amber-300 px-2 py-0.5 rounded border border-amber-800/70 whitespace-nowrap">
+                    EXPERIMENTAL
+                  </span>
+                </div>
+                <p className="text-xs text-slate-300 font-sans leading-relaxed">
+                  A living space for bold experiments, prototypes, and ideas that are still becoming.
+                </p>
+              </div>
             </div>
           </div>
         )}
