@@ -7,9 +7,9 @@ const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
 
 export const metadata: Metadata = {
-  title: 'Verifi.ai — Autonomous Cyber-Defense',
-  description: 'Realtime threat intelligence for emails, links, and sender identities.',
-  generator: 'Verifi.ai',
+  title: 'AstraNOVA — Explore the Universe',
+  description: 'An interactive astronomy learning experience from the NOVUS ecosystem.',
+  generator: 'AstraNOVA',
 }
 
 export const viewport: Viewport = {

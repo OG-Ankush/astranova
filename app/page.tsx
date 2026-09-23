@@ -1,331 +1,1288 @@
-'use client'
+'use client';
 
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import React, { useState, useEffect } from 'react';
 import {
-  Activity,
-  AlertTriangle,
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  ChevronRight,
-  CircleHelp,
-  Clipboard,
-  Clock3,
-  Code2,
-  Download,
-  Globe2,
-  LockKeyhole,
-  Mail,
-  Menu,
-  MessageSquareText,
-  Network,
-  Play,
-  Radar,
-  ScanSearch,
-  Send,
-  ShieldCheck,
-  Sparkles,
-  Terminal,
-  X,
   Zap,
-} from 'lucide-react'
+  Globe,
+  Brain,
+  Search,
+  Sparkles,
+  Send,
+  Compass,
+  Info,
+  Weight,
+  Flame,
+  Rocket,
+  Gauge,
+  Activity,
+  ChevronRight,
+  Database,
+  Wifi,
+  Play,
+  Pause,
+  RotateCcw,
+  Sliders,
+  Scale,
+  Moon,
+  Eye,
+  ShieldCheck,
+  ExternalLink,
+  Clock,
+  Award,
+  HelpCircle,
+  RefreshCw,
+  Layers,
+  CircleDot,
+  Radio,
+  Star,
+  ChevronLeft,
+  BookOpen
+} from 'lucide-react';
 
-type ScanType = 'email' | 'url'
-type Verdict = 'clean' | 'suspicious' | 'critical'
-type Analysis = {
-  valid: boolean
-  errorMessage?: string
-  score: number
-  verdict: Verdict
-  headline: string
-  summary: string
-  auth: { spf: boolean | null; dkim: boolean | null; dmarc: boolean | null }
-  authMessage?: string
-  authProvided?: boolean
-  typosquat: boolean
-  disposable: boolean
-  urgency: number
-  financial: number
-  links: string[]
-  insecure: number
-  redirectRisk: number
-  flags: string[]
-  obfuscationDetected: boolean
-  imagePhishing: boolean
-  brandImpersonation: boolean
-  staleHeader: boolean
-  homographDetected: boolean
-  selectedLink?: string
-  inputType?: 'EMAIL_TEXT' | 'URL_ONLY' | 'INVALID'
-  senderIdentity?: { rawSenderString: string; domainEvaluated: string; isFreeProvider: boolean; displayNameSpoofRisk: 'HIGH' | 'MEDIUM' | 'LOW'; domainAlignment: 'MATCH' | 'MISMATCH' | 'SUSPICIOUS'; senderTrustScore: number; senderVerdictSummary: string }
-  contentAnalysis?: { urgencyLevel: 'CRITICAL' | 'HIGH' | 'MODERATE' | 'LOW'; psychologicalTriggers: string[]; bodyTrustScore: number; phishingIndicators: string[] }
-  urlForensics?: { domainName: string; canonicalDomain: string; tldRiskRating: string; sslCertificate: 'VALID' | 'INVALID'; redirectChainDetected: boolean; finalDestinationUrl: string; typosquattingDetected: boolean; targetCategory: 'CREDENTIAL_HARVESTER' | 'MALWARE_DISTRIBUTION' | 'SPAM' | 'LEGITIMATE_SERVICE'; safetyScore: number }
+// ===================================================================
+// DATA ARCHITECTURE: ACCESSIBLE ASTRONOMY
+// ===================================================================
+
+interface Planet {
+  id: string;
+  name: string;
+  symbol: string;
+  tagline: string;
+  type: string;
+  color: string;
+  glowColor: string;
+  sizePx: number;
+  distancePx: number;
+  orbitDuration: number; // base seconds
+  distanceFromSun: string;
+  diameter: string;
+  mass: string;
+  dayLength: string;
+  yearLength: string;
+  moons: string;
+  avgTemp: string;
+  atmosphere: string;
+  about: string;
+  didYouKnow: string;
 }
 
-const VERIFI_FORENSIC_SYSTEM_PROMPT = `You are Verifi.ai, a defensive cybersecurity triage engine with two strictly isolated modules. EMAIL_ANALYSIS is the top section and evaluates message body text only; never parse sender identity, From fields, email headers, authentication results, or sender trust. Reject email bodies at 20 characters or fewer with INVALID_INPUT and the exact incomplete-body guidance. Return a 0-100 threat score, SAFE/SUSPICIOUS/MALICIOUS level, urgency, detected psychological tactics, a two-sentence summary, and one direct action. URL_ANALYSIS is the bottom section and evaluates only RFC URL syntax, normalized domain, protocol, TLD risk, typosquatting, and threat pattern. If URL threat score exceeds 50, show a high-visibility warning. VirusTotal links must use the normalized URL SHA-256 or unpadded base64 identifier, never a raw search URL. Use the exact callout: To be more clarified, kindly refer to VirusTotal for better clarifications.`
-
-const samples = {
-  paypal: `From: PayPal Security <service@paypa1-alerts.com>\nReply-To: secure@paypa1-alerts.com\nAuthentication-Results: spf=fail dkim=fail dmarc=fail\nSubject: URGENT: Unauthorized login — action required within 24 hours\n\nYour account has been suspended. Verify your identity now: http://paypal.com.user-auth-check.xyz/login`,
-  bec: `From: Accounts Payable <billing@acme-corp.com>\nReply-To: ceo-office@protonmail.com\nAuthentication-Results: spf=pass dkim=pass dmarc=fail\nSubject: Urgent payment request — banking migration\n\nPlease process the invoice via wire transfer before settlement closes today.`,
-  vendor: `From: Statements <statements@northstarbank.com>\nReply-To: statements@northstarbank.com\nAuthentication-Results: spf=pass dkim=pass dmarc=pass\nSubject: Your monthly vendor statement\n\nYour secure statement is ready at https://northstarbank.com/statements.`,
-}
-
-function processUserInput(inputString: string, scanType: ScanType) {
-  const trimmed = inputString.trim()
-  const urls = [...trimmed.matchAll(/https?:\/\/[^\s)>]+/gi)].map((match) => match[0])
-  if (scanType === 'url' && urls.length > 0 && !trimmed.includes('\n')) return { type: 'URL_ONLY' as const, isValid: true, payload: { url: urls[0] } }
-  const hasBody = trimmed.length > 20 && trimmed.split(/\s+/).length >= 3
-  if (scanType === 'email' && !hasBody) return { type: 'EMAIL_TEXT' as const, isValid: false, error: 'Incomplete input. Please paste the full email body.' }
-  if (scanType === 'url' && urls.length === 0) return { type: 'URL_ONLY' as const, isValid: false, error: 'Invalid URL syntax. Please provide a complete http or https URL.' }
-  if (trimmed.length < 10) return { type: 'INVALID' as const, isValid: false, error: 'Incomplete input. Please paste the full email body or a valid URL.' }
-  return { type: scanType === 'url' ? 'URL_ONLY' as const : 'EMAIL_TEXT' as const, isValid: true }
-}
-
-function analyzeSecurityPayload(input: string, scanType: ScanType): Analysis {
-  void VERIFI_FORENSIC_SYSTEM_PROMPT
-  const raw = input.trim()
-  const hiddenCharacters = /[\u200B\u200C\u200D\uFEFF]/g
-  const obfuscationDetected = hiddenCharacters.test(raw)
-  const normalized = raw.replace(hiddenCharacters, '')
-  const text = normalized.toLowerCase()
-  const hasHeaders = false
-  const links = [...normalized.matchAll(/https?:\/\/[^\s)>]+/gi)].map((item) => item[0].replace(/[.,]+$/, ''))
-  const words = text.match(/[a-z]{2,}/g) ?? []
-  const letters = text.match(/[a-z]/g) ?? []
-  const vowels = text.match(/[aeiou]/g) ?? []
-  const frequencies = new Map<string, number>()
-  letters.forEach((letter) => frequencies.set(letter, (frequencies.get(letter) ?? 0) + 1))
-  const entropy = letters.length ? [...frequencies.values()].reduce((sum, count) => { const p = count / letters.length; return sum - p * Math.log2(p) }, 0) : 0
-  const vowelRatio = letters.length ? vowels.length / letters.length : 0
-  const hasEmailStructure = false
-  const hasSenderIdentifier = false
-  const hasMeaningfulBody = words.length >= 3 || links.length > 0
-  const hasRecognizableBody = hasMeaningfulBody
-  const looksLikeGibberish = words.length === 1 && /^[a-z]+$/.test(words[0] ?? '') && (entropy > 3.4 || vowelRatio < 0.18 || words[0].length > 8)
-  const emailMissingRequiredData = scanType === 'email' && normalized.length <= 20
-  const invalid = raw.length < 10 || emailMissingRequiredData || (!hasHeaders && !hasEmailStructure && !hasRecognizableBody) || looksLikeGibberish
-  const baseAuth = { spf: null, dkim: null, dmarc: null }
-  if (invalid) return { valid: false, errorMessage: emailMissingRequiredData ? 'Incomplete input. Please paste the full email body.' : 'Invalid input. Paste a complete email body or a valid URL.', score: 0, verdict: 'critical', headline: 'INVALID INPUT / UNPARSEABLE DATA', summary: 'No percentage score is shown because Verifi.ai could not establish a valid security payload.', auth: baseAuth, authProvided: hasHeaders, typosquat: false, disposable: false, urgency: 0, financial: 0, links, insecure: 0, redirectRisk: 0, flags: ['Diagnostic confidence suppressed'], obfuscationDetected, imagePhishing: false, brandImpersonation: false, staleHeader: false, homographDetected: false }
-
-  const authMessage = hasHeaders ? undefined : "UNVERIFIED (Plain Body Text - No Headers Provided). To verify cryptographic identity signatures, copy 'Show Original' headers from Gmail/Outlook."
-  const matchSignal = (name: string) => text.match(new RegExp(`${name}\\s*=\\s*(pass|fail|softfail|none)`))?.[1]
-  const spfSignal = matchSignal('spf'); const dkimSignal = matchSignal('dkim'); const dmarcSignal = matchSignal('dmarc')
-  const auth = { spf: spfSignal ? spfSignal === 'pass' : null, dkim: dkimSignal ? dkimSignal === 'pass' : null, dmarc: dmarcSignal ? dmarcSignal === 'pass' : null }
-  let score = 100
-  const flags: string[] = []
-  const deduct = (amount: number, flag: string) => { score -= amount; flags.push(flag) }
-  if (hasHeaders) {
-    if (spfSignal !== 'pass') deduct(spfSignal ? 15 : 10, 'SPF verification failed or missing')
-    if (dkimSignal !== 'pass') deduct(dkimSignal ? 15 : 10, 'DKIM verification failed or missing')
-    if (dmarcSignal !== 'pass') deduct(35, 'DMARC alignment failed or missing')
+const PLANETS_DATA: Record<string, Planet> = {
+  sun: {
+    id: 'sun',
+    name: 'The Sun',
+    symbol: '☀️',
+    tagline: 'The Anchor of Our Solar System',
+    type: 'Yellow Dwarf Star',
+    color: 'bg-amber-400',
+    glowColor: 'shadow-[0_0_80px_rgba(251,191,36,1)]',
+    sizePx: 56,
+    distancePx: 0,
+    orbitDuration: 0,
+    distanceFromSun: '0 km (Center)',
+    diameter: '1,392,700 km',
+    mass: '333,000 Earths',
+    dayLength: '27 Earth days (at equator)',
+    yearLength: '230 million Earth years (around Galaxy)',
+    moons: '0 (Has 8 planets orbiting it)',
+    avgTemp: '5,500°C Surface / 15,000,000°C Core',
+    atmosphere: 'Hydrogen & Helium plasma',
+    about: 'The Sun is a giant ball of glowing hot gas. Its enormous gravity holds the entire Solar System together, keeping everything from the largest planets to tiny specks of space debris in steady orbit.',
+    didYouKnow: 'The Sun contains 99.86% of all the mass in the entire Solar System. About 1.3 million Earths could fit inside it!'
+  },
+  mercury: {
+    id: 'mercury',
+    name: 'Mercury',
+    symbol: '☿',
+    tagline: 'The Swift Rocky Planet',
+    type: 'Terrestrial Planet',
+    color: 'bg-zinc-400',
+    glowColor: 'shadow-[0_0_15px_rgba(161,161,170,0.8)]',
+    sizePx: 12,
+    distancePx: 48,
+    orbitDuration: 12,
+    distanceFromSun: '57.9 million km',
+    diameter: '4,879 km',
+    mass: '0.055 Earths',
+    dayLength: '59 Earth days',
+    yearLength: '88 Earth days',
+    moons: '0',
+    avgTemp: '-180°C to 430°C',
+    atmosphere: 'Ultra-thin exosphere (Oxygen, Sodium)',
+    about: 'Mercury is the smallest planet in our solar system and the closest to the Sun. Because it has almost no atmosphere to trap heat, it suffers extreme temperature swings—scorching hot during the day and freezing cold at night.',
+    didYouKnow: 'Even though Mercury is closest to the Sun, Venus is actually hotter because Mercury lacks a heat-trapping atmosphere!'
+  },
+  venus: {
+    id: 'venus',
+    name: 'Venus',
+    symbol: '♀',
+    tagline: 'Earth’s Scorching Twin',
+    type: 'Terrestrial Planet',
+    color: 'bg-amber-200',
+    glowColor: 'shadow-[0_0_18px_rgba(253,230,138,0.8)]',
+    sizePx: 16,
+    distancePx: 75,
+    orbitDuration: 18,
+    distanceFromSun: '108.2 million km',
+    diameter: '12,104 km',
+    mass: '0.815 Earths',
+    dayLength: '243 Earth days',
+    yearLength: '225 Earth days',
+    moons: '0',
+    avgTemp: '465°C',
+    atmosphere: 'Thick Carbon Dioxide & Sulfuric Acid clouds',
+    about: 'Venus is wrapped in a thick, toxic atmosphere that traps heat in a runaway greenhouse effect. It is the hottest planet in our solar system—hot enough to melt lead!',
+    didYouKnow: 'Venus spins backwards compared to most other planets, and its day is actually longer than its year!'
+  },
+  earth: {
+    id: 'earth',
+    name: 'Earth',
+    symbol: '🌍',
+    tagline: 'Our Vibrant Home',
+    type: 'Terrestrial Planet',
+    color: 'bg-blue-400',
+    glowColor: 'shadow-[0_0_20px_rgba(96,165,250,0.9)]',
+    sizePx: 18,
+    distancePx: 105,
+    orbitDuration: 24,
+    distanceFromSun: '149.6 million km (1 AU)',
+    diameter: '12,742 km',
+    mass: '1.0 Earth (5.97 × 10²⁴ kg)',
+    dayLength: '24 hours',
+    yearLength: '365.25 days',
+    moons: '1 (The Moon)',
+    avgTemp: '15°C',
+    atmosphere: '78% Nitrogen, 21% Oxygen',
+    about: 'Earth is our home planet and the only world known so far to harbor life. With vibrant oceans covering 71% of its surface and a protective atmosphere, Earth is a cosmic oasis.',
+    didYouKnow: 'Earth is the only planet in our Solar System not named after a Greek or Roman god or goddess.'
+  },
+  mars: {
+    id: 'mars',
+    name: 'Mars',
+    symbol: '♂',
+    tagline: 'The Red Frontier',
+    type: 'Terrestrial Planet',
+    color: 'bg-red-500',
+    glowColor: 'shadow-[0_0_18px_rgba(239,68,68,0.8)]',
+    sizePx: 14,
+    distancePx: 135,
+    orbitDuration: 32,
+    distanceFromSun: '227.9 million km',
+    diameter: '6,779 km',
+    mass: '0.107 Earths',
+    dayLength: '24.6 hours',
+    yearLength: '687 Earth days',
+    moons: '2 (Phobos & Deimos)',
+    avgTemp: '-63°C',
+    atmosphere: 'Thin Carbon Dioxide',
+    about: 'Mars is a dusty, cold, desert world with a very thin atmosphere. Its rusty red color comes from iron oxide (rust) in the soil. Humans have sent dozens of robotic rovers to explore its surface!',
+    didYouKnow: 'Mars hosts Olympus Mons, the largest volcano in the Solar System. It is three times taller than Mount Everest!'
+  },
+  jupiter: {
+    id: 'jupiter',
+    name: 'Jupiter',
+    symbol: '♃',
+    tagline: 'King of the Planets',
+    type: 'Gas Giant',
+    color: 'bg-orange-300',
+    glowColor: 'shadow-[0_0_26px_rgba(253,186,116,0.8)]',
+    sizePx: 32,
+    distancePx: 175,
+    orbitDuration: 45,
+    distanceFromSun: '778.5 million km',
+    diameter: '139,820 km',
+    mass: '318 Earths',
+    dayLength: '9.9 hours',
+    yearLength: '12 Earth years',
+    moons: '95 confirmed',
+    avgTemp: '-110°C',
+    atmosphere: 'Hydrogen & Helium',
+    about: 'Jupiter is by far the largest planet in our solar system. It is a giant ball of gas with swirling storm clouds, including the Great Red Spot—a storm larger than Earth that has raged for centuries.',
+    didYouKnow: 'Jupiter acts like a cosmic shield for Earth! Its massive gravity pulls in or deflects many hazardous comets and asteroids.'
+  },
+  saturn: {
+    id: 'saturn',
+    name: 'Saturn',
+    symbol: '♄',
+    tagline: 'Jewel of the Solar System',
+    type: 'Gas Giant',
+    color: 'bg-yellow-200',
+    glowColor: 'shadow-[0_0_24px_rgba(254,240,138,0.8)]',
+    sizePx: 28,
+    distancePx: 215,
+    orbitDuration: 60,
+    distanceFromSun: '1.4 billion km',
+    diameter: '116,460 km',
+    mass: '95 Earths',
+    dayLength: '10.7 hours',
+    yearLength: '29.5 Earth years',
+    moons: '146 confirmed',
+    avgTemp: '-140°C',
+    atmosphere: 'Hydrogen & Helium',
+    about: 'Saturn is famous for its breathtaking ring system made of billions of chunks of ice and rock. Though giant in size, Saturn is mostly light gas.',
+    didYouKnow: 'Saturn is the only planet in our solar system that has a density lower than water. If you had a bathtub big enough, Saturn would float!'
+  },
+  uranus: {
+    id: 'uranus',
+    name: 'Uranus',
+    symbol: '♅',
+    tagline: 'The Sideways Ice Giant',
+    type: 'Ice Giant',
+    color: 'bg-cyan-300',
+    glowColor: 'shadow-[0_0_20px_rgba(103,232,249,0.8)]',
+    sizePx: 22,
+    distancePx: 255,
+    orbitDuration: 75,
+    distanceFromSun: '2.9 billion km',
+    diameter: '50,724 km',
+    mass: '14.5 Earths',
+    dayLength: '17.2 hours',
+    yearLength: '84 Earth years',
+    moons: '28 confirmed',
+    avgTemp: '-195°C',
+    atmosphere: 'Hydrogen, Helium, Methane',
+    about: 'Uranus is an icy world with a pale cyan glow caused by methane gas in its atmosphere. Unlike any other planet, Uranus orbits tilted almost entirely on its side.',
+    didYouKnow: 'Because Uranus orbits on its side, each of its poles gets 42 years of continuous sunlight followed by 42 years of total darkness!'
+  },
+  neptune: {
+    id: 'neptune',
+    name: 'Neptune',
+    symbol: '♆',
+    tagline: 'The Supersonic Wind World',
+    type: 'Ice Giant',
+    color: 'bg-blue-600',
+    glowColor: 'shadow-[0_0_20px_rgba(37,99,235,0.9)]',
+    sizePx: 21,
+    distancePx: 295,
+    orbitDuration: 90,
+    distanceFromSun: '4.5 billion km',
+    diameter: '49,244 km',
+    mass: '17 Earths',
+    dayLength: '16 hours',
+    yearLength: '165 Earth years',
+    moons: '16 confirmed',
+    avgTemp: '-200°C',
+    atmosphere: 'Hydrogen, Helium, Methane',
+    about: 'Neptune is dark, cold, and whipped by supersonic winds. It is the most distant major planet in our solar system and takes over a century and a half to orbit the Sun just once.',
+    didYouKnow: 'Winds on Neptune can reach speeds of over 2,100 km/h—faster than the speed of sound on Earth!'
   }
-  const fromDomains = [...text.matchAll(/(?:from|reply-to|return-path):[^\n]*?@([\w.-]+)/g)].map((entry) => entry[1].replace(/[>),.;]+$/, ''))
-  if (fromDomains[0] && fromDomains[1] && fromDomains[0] !== fromDomains[1]) deduct(25, 'From and Reply-To domains disagree')
-  const typosquat = /(?:paypa1|go0gle|micros0ft|app1e|amaz0n|faceb00k|g00gle)/.test(text)
-  if (typosquat) deduct(35, 'Lookalike or typosquatted domain detected')
-  const extortionTerms = ['i will hack you', 'i infected your device', 'recorded you', 'pay bitcoin', 'ransom', 'leak your video', 'your password is', 'pwned', 'blackmail']
-  const credentialTerms = ['unauthorized login', 'account suspended', 'verify your identity', 'password expired', 'click here to unlock', '24 hours to respond']
-  const becTerms = ['urgent wire transfer', 'gift cards', 'payroll change', 'confidential request', 'purchase order', 'overdue invoice', 'wire transfer', 'banking migration', 'ach', 'banking details', 'invoice payment', 'routing number']
-  const urgencyTerms = ['act immediately', 'final notice', 'legal action', 'do not contact support', 'strictly confidential', 'urgent', 'action required']
-  const extortion = extortionTerms.some((term) => text.includes(term)); const credential = credentialTerms.some((term) => text.includes(term)); const bec = becTerms.some((term) => text.includes(term)); const urgency = urgencyTerms.filter((term) => text.includes(term)).length
-  const financial = becTerms.filter((term) => text.includes(term)).length
-  const homographDetected = links.some((link) => /xn--|[^\x00-\x7F]/.test(link))
-  const dateMatch = normalized.match(/^date:\s*([^\n]+)/im)
-  const staleHeader = Boolean(dateMatch && urgency && !Number.isNaN(Date.parse(dateMatch[1])) && Date.now() - Date.parse(dateMatch[1]) > 30 * 24 * 60 * 60 * 1000)
-  const softfailSpf = spfSignal === 'softfail' || /spf\s*[=:]\s*~all/i.test(normalized)
-  const imagePhishing = words.length < 20 && /<img\b|attachment|embedded image|image\/|\.png\b|\.jpg\b|\.jpeg\b/i.test(normalized)
-  const displayBrand = /(?:payPal|microsoft|google|bank|apple)/i.test(normalized)
-  const freeMailFrom = /from:[^\n]*@(gmail|yahoo|hotmail|outlook)\./i.test(normalized)
-  const brandImpersonation = displayBrand && freeMailFrom
-  if (extortion) deduct(70, 'CRITICAL: Direct Extortion & Cyber-Blackmail Attempt Detected')
-  if (credential) deduct(hasHeaders && auth.spf === true && auth.dkim === true ? 25 : 35, 'HIGH: Phishing & Credential Theft Lure Detected')
-  if (bec) deduct(40, 'HIGH: Executive Impersonation & Financial Fraud Vector')
-  if (urgency) deduct(20, 'WARNING: High Urgency & Social Engineering Manipulation')
-  if (obfuscationDetected) deduct(20, 'OBFUSCATION DETECTED: Hidden unicode characters detected and stripped')
-  if (homographDetected) deduct(50, 'HIGH RISK: Homograph Domain Attack Detected (Unicode/Punycode Spoofing)')
-  if (staleHeader) deduct(15, 'STALE HEADER: Potential Replayed Email Signature')
-  if (imagePhishing) flags.push('IMAGE PHISHING VECTOR: Low text content with embedded media. Inspect attachments carefully.')
-  if (brandImpersonation) flags.push('BRAND IMPERSONATION: Corporate display name sending from a free personal inbox.')
-  if (softfailSpf && urgency) flags.push('SPF SOFTFAIL: Urgent message requires additional sender verification.')
-  let insecure = 0; let redirectRisk = 0
-  links.forEach((link) => {
-    const host = link.replace(/^https?:\/\//, '').split('/')[0].split(':')[0]; const labels = host.split('.'); const rootDomain = labels.slice(-2).join('.')
-    if (link.startsWith('http://')) { deduct(15, 'Unencrypted HTTP link detected'); insecure += 1 }
-    if (/\.(?:xyz|top|tk|click|gq)(?:$|:)/.test(host) || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) deduct(25, 'Zero-trust TLD or raw IP destination detected')
-    if (labels.length >= 4 && /(?:paypal|google|microsoft|apple)\.com$/.test(labels.slice(-3).join('.')) === false) { deduct(30, 'Deceptive multi-level subdomain detected'); redirectRisk += 1 }
-    if (/[a-z][0-9][a-z]|[0-9][a-z][0-9]/.test(rootDomain)) deduct(30, 'Character-substituted domain detected')
-    if (/[?&](?:redirect|url|out)=/i.test(link)) { deduct(20, 'Open redirect parameter detected'); redirectRisk += 1 }
-  })
-  const disposable = /mailinator|tempmail|guerrillamail|10minutemail/.test(text)
-  if (disposable) deduct(25, 'Disposable sender domain detected')
-  if (/(paypal|microsoft|google|apple|bank|security team)/.test(text) && /@(gmail|outlook|yahoo)\./.test(text)) deduct(20, 'Official brand claim from free-mail identity')
-  const hasPassedAuth = auth.spf === true && auth.dkim === true && auth.dmarc === true
-  const hasFailedAuth = [spfSignal, dkimSignal, dmarcSignal].some((signal) => signal === 'fail' || signal === 'softfail')
-  const hasMismatchedReplyTo = Boolean(fromDomains[0] && fromDomains[1] && fromDomains[0] !== fromDomains[1])
-  const hasFinancialUrgency = financial > 0 && urgency > 0
-  const hasDeceptiveUrl = redirectRisk > 0 || flags.some((flag) => /deceptive|zero-trust|character-substituted|redirect parameter/i.test(flag))
-  const hasHardCriticalSignal = hasFailedAuth || hasDeceptiveUrl || extortion || brandImpersonation
-  const hasSafeOverride = hasPassedAuth && !hasDeceptiveUrl && !extortion && !brandImpersonation && !imagePhishing && !obfuscationDetected && !staleHeader && !bec && !credential && !urgency
-  const hasBecReviewOverride = hasPassedAuth && (hasMismatchedReplyTo || hasFinancialUrgency || (softfailSpf && urgency) || imagePhishing)
-  const hasCriticalOverride = brandImpersonation || extortion || hasFailedAuth || hasDeceptiveUrl
-  const inputType = scanType === 'url' ? 'URL_ONLY' : 'EMAIL_TEXT'
-  const senderMatch = normalized.match(/(?:from|sender):\s*([^\n]+)/i)?.[1]?.trim() ?? ''
-  const senderDomain = senderMatch.match(/@([\w.-]+)/)?.[1] ?? ''
-  const isFreeProvider = /^(gmail|yahoo|hotmail|outlook)\./i.test(senderDomain)
-  const senderIdentity = hasSenderIdentifier ? { rawSenderString: senderMatch, domainEvaluated: senderDomain, isFreeProvider, displayNameSpoofRisk: brandImpersonation || typosquat ? 'HIGH' as const : hasMismatchedReplyTo ? 'MEDIUM' as const : 'LOW' as const, domainAlignment: hasMismatchedReplyTo || typosquat ? 'MISMATCH' as const : 'MATCH' as const, senderTrustScore: Math.max(0, Math.min(100, 100 - (typosquat ? 50 : 0) - (hasMismatchedReplyTo ? 25 : 0) - (isFreeProvider ? 10 : 0))), senderVerdictSummary: brandImpersonation ? 'The display identity claims a corporate brand while originating from a free personal mailbox.' : hasMismatchedReplyTo ? 'Reply routing does not align with the visible sender domain.' : 'The visible sender domain is structurally aligned with the message.' } : undefined
-  const contentAnalysis = { urgencyLevel: urgency >= 2 || extortion ? 'CRITICAL' as const : urgency ? 'HIGH' as const : financial ? 'MODERATE' as const : 'LOW' as const, psychologicalTriggers: [...(urgency ? ['Scarcity'] : []), ...(credential || brandImpersonation ? ['Authority Impersonation'] : []), ...(extortion || financial ? ['Financial Threat'] : [])], bodyTrustScore: Math.max(0, Math.min(100, score)), phishingIndicators: flags.filter((flag) => /phishing|credential|spoof|imperson|deceptive|extortion/i.test(flag)) }
-  const firstLink = links[0]
-  const firstHost = firstLink?.replace(/^https?:\/\//, '').split('/')[0].split(':')[0] ?? ''
-  const urlForensics = firstLink ? { domainName: firstHost, canonicalDomain: firstHost.split('.').slice(-2).join('.'), tldRiskRating: /\.(xyz|top|tk|click|gq)$/i.test(firstHost) ? 'HIGH_RISK_TLD' : 'STANDARD_TLD', sslCertificate: firstLink.startsWith('https://') ? 'VALID' as const : 'INVALID' as const, redirectChainDetected: redirectRisk > 0, finalDestinationUrl: firstLink, typosquattingDetected: typosquat || homographDetected, targetCategory: credential || hasDeceptiveUrl ? 'CREDENTIAL_HARVESTER' as const : 'LEGITIMATE_SERVICE' as const, safetyScore: Math.max(0, Math.min(100, 100 - redirectRisk * 30 - (homographDetected ? 50 : 0))) } : undefined
+};
 
-  if (hasSafeOverride) score = 100
-  else if (brandImpersonation) score = 25
-  else if (hasBecReviewOverride) score = 50
-  else if (hasCriticalOverride) score = 0
-  else if (extortion) score = 5
-  if (imagePhishing) score = Math.min(score, 50)
-  score = Math.max(0, Math.min(100, Math.round(score)))
-  const verdict: Verdict = hasSafeOverride ? 'clean' : hasBecReviewOverride ? 'suspicious' : hasCriticalOverride || score < 45 ? 'critical' : score >= 85 ? 'clean' : 'suspicious'
-  const headline = hasSafeOverride ? 'VERIFIED SAFE' : hasBecReviewOverride ? 'UNDER REVIEW: TRICKY BEC SUSPECT' : hasHardCriticalSignal ? 'CRITICAL SCAM DETECTED' : extortion ? 'CRITICAL: DIRECT EXTORTION & CYBER-BLACKMAIL DETECTED' : verdict === 'clean' ? '100% Verified Clean / Low Risk' : verdict === 'suspicious' ? 'Under Review: Tricky / Policy Warning' : 'Red Alert: High-Risk Phishing & Scam Detected'
-  const summary = hasSafeOverride ? 'All three authentication signatures passed and no phishing URL or extortion indicators were detected.' : hasBecReviewOverride ? 'Authentication passed, but reply-to or financial urgency signals suggest a tricky business email compromise attempt.' : hasHardCriticalSignal ? 'Authentication or destination signals indicate a critical scam. Do not engage, pay, or open links.' : extortion ? 'Do not engage, pay, or open links. Preserve the message as evidence, report it, and secure any exposed accounts.' : verdict === 'clean' ? 'Signals align with a trusted sender and no active threat indicators were detected.' : verdict === 'suspicious' ? 'Mixed signals require analyst review before you trust this payload.' : 'Multiple high-confidence indicators match spoofing, phishing, or malicious social-engineering patterns.'
-  return { valid: true, score, verdict, headline: brandImpersonation ? 'CRITICAL RED ALERT: BRAND IMPERSONATION' : headline, summary: brandImpersonation ? 'Corporate display name sending from a free personal inbox. Verify through an independent channel.' : summary, auth, authMessage, authProvided: hasHeaders, typosquat, disposable, urgency, financial, links, insecure, redirectRisk, flags: [...new Set(flags)], obfuscationDetected, imagePhishing, brandImpersonation, staleHeader, homographDetected, inputType, senderIdentity, contentAnalysis, urlForensics }
-}
+const COSMIC_FACTS = [
+  "Jupiter is so massive that its mass is greater than the combined mass of all the other planets in the Solar System.",
+  "One day on Venus is longer than a whole year on Venus!",
+  "Neutron stars are so dense that a single teaspoon of neutron star material would weigh about 6 billion tons on Earth.",
+  "Footprints left on the Moon by Apollo astronauts will stay there for millions of years because there is no wind or water to erode them.",
+  "There are more stars in the universe than individual grains of sand on all the beaches on planet Earth.",
+  "Sunlight takes approximately 8 minutes and 20 seconds to travel 150 million kilometers to reach Earth.",
+  "Saturn's rings are mostly made of pure water ice, ranging from tiny specks to house-sized boulders.",
+  "The Milky Way galaxy is on a collision course with the Andromeda galaxy, but don't panic—it won't happen for 4.5 billion years!"
+];
 
+const COSMIC_SCALE_STEPS = [
+  { level: 'Human', scale: '1.7 meters', desc: 'You are here. The starting point for understanding cosmic dimensions.', visual: '🧍' },
+  { level: 'Earth', scale: '12,742 kilometers', desc: 'Our home planet. Over 8 billion people live on this blue marble.', visual: '🌍' },
+  { level: 'Moon Orbit', scale: '384,400 kilometers', desc: 'All planets in the Solar System could fit side-by-side between Earth and the Moon.', visual: '🌙' },
+  { level: 'Solar System', scale: '9 billion kilometers', desc: 'The Sun and its 8 orbiting planets stretching out to Neptune and the Kuiper Belt.', visual: '☀️' },
+  { level: 'Milky Way Galaxy', scale: '100,000 light-years', desc: 'A swirling spiral galaxy containing over 100 to 400 billion stars.', visual: '🌌' },
+  { level: 'Observable Universe', scale: '93 billion light-years', desc: 'Contains over 2 trillion galaxies stretching as far as light has traveled since the Big Bang.', visual: '✨' }
+];
 
-const feedCards = [
-  ['VirusTotal', 'Global multi-engine URL and file reputation.', 'VT', 'cyan'],
-  ['Google Safe Browsing', 'Realtime malicious-site intelligence.', 'GS', 'green'],
-  ['PhishTank', 'Community-verified phishing indicators.', 'PT', 'amber'],
-  ['urlscan.io', 'Browser-level redirect and DOM inspection.', 'US', 'blue'],
-  ['SpamAssassin', 'Battle-tested message scoring heuristics.', 'SA', 'red'],
-  ['OpenAI GPT-4o', 'Contextual social-engineering reasoning.', 'AI', 'violet'],
-]
+const SPACE_OBJECTS = [
+  { name: 'Andromeda Galaxy', type: 'Spiral Galaxy', distance: '2.5 million light-years', desc: 'The nearest major galaxy to our Milky Way. It contains roughly 1 trillion stars.', icon: '🌌' },
+  { name: 'Orion Nebula', type: 'Stellar Nursery', distance: '1,344 light-years', desc: 'A massive cloud of dust and gas where thousands of brand new stars are being born right now.', icon: '✨' },
+  { name: 'Pillars of Creation', type: 'Interstellar Gas Pillars', distance: '6,500 light-years', desc: 'Towering columns of hydrogen gas and dust inside the Eagle Nebula captured by JWST.', icon: '🔭' },
+  { name: 'Betelgeuse', type: 'Red Supergiant Star', distance: '642 light-years', desc: 'A colossal dying star in Orion so huge that if placed at the center of our Solar System, it would swallow Jupiter!', icon: '🔴' }
+];
 
-export default function Page() {
-  const [scanType, setScanType] = useState<ScanType>('email')
-  const [input, setInput] = useState('')
-  const [analysis, setAnalysis] = useState<Analysis | null>(null)
-  const [scanning, setScanning] = useState(false)
-  const [logStep, setLogStep] = useState(0)
-  const [notice, setNotice] = useState('')
-  const [sent, setSent] = useState(false)
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const [booting, setBooting] = useState(true)
-  const [bootStage, setBootStage] = useState(1)
+const SPACE_MISSIONS = [
+  { name: 'Apollo 11', era: '1969', agency: 'NASA', goal: 'First Human Moon Landing', achievement: 'Neil Armstrong and Buzz Aldrin became the first humans to set foot on another world.', icon: '🚀' },
+  { name: 'Voyager 1', era: '1977 - Present', agency: 'NASA', goal: 'Outer Planets & Interstellar Space', achievement: 'The farthest human-made object from Earth, currently exploring space beyond our Solar System.', icon: '📡' },
+  { name: 'James Webb Space Telescope', era: '2021 - Present', agency: 'NASA/ESA/CSA', goal: 'Deep Infrared Universe', achievement: 'Capturing light from the very first galaxies formed after the Big Bang over 13.5 billion years ago.', icon: '🔭' },
+  { name: 'Perseverance Rover', era: '2020 - Present', agency: 'NASA', goal: 'Mars Ancient Life Search', achievement: 'Exploring Jezero Crater on Mars, collecting rock samples, and launching the Ingenuity helicopter.', icon: '🤖' }
+];
+
+const QUIZ_QUESTIONS = [
+  {
+    q: 'Which planet is the hottest planet in our Solar System?',
+    options: ['Mercury', 'Venus', 'Mars', 'Jupiter'],
+    correct: 1,
+    explanation: 'Venus is the hottest planet (465°C) because its thick atmosphere of Carbon Dioxide traps heat in a runaway greenhouse effect!'
+  },
+  {
+    q: 'What causes Earth to have summer and winter seasons?',
+    options: ['Distance from the Sun', 'Earth’s tilted axis', 'Solar flares', 'The Moon’s gravity'],
+    correct: 1,
+    explanation: 'Earth’s 23.5-degree axial tilt causes different hemispheres to lean toward or away from the Sun as it orbits!'
+  },
+  {
+    q: 'What is a light-year?',
+    options: ['A unit of time', 'A unit of speed', 'The distance light travels in one year', 'The age of a star'],
+    correct: 2,
+    explanation: 'A light-year is a measure of DISTANCE, equal to about 9.46 trillion kilometers!'
+  },
+  {
+    q: 'Which planet has the largest ring system?',
+    options: ['Jupiter', 'Saturn', 'Uranus', 'Neptune'],
+    correct: 1,
+    explanation: 'Saturn has the most magnificent, visible ring system, composed billions of ice and rock fragments!'
+  }
+];
+
+// ===================================================================
+// MAIN ASTRANOVA COMPONENT
+// ===================================================================
+
+export default function AstraNovaApp() {
+  const [activeTab, setActiveTab] = useState<
+    'home' | 'solar' | 'ai' | 'blackhole' | 'scale' | 'moon' | 'objects' | 'missions' | 'calculators' | 'quiz' | 'novus'
+  >('home');
+
+  // Solar System State
+  const [selectedPlanet, setSelectedPlanet] = useState<Planet>(PLANETS_DATA.earth);
+  const [orbitSpeed, setOrbitSpeed] = useState<number>(1);
+  const [isOrbitPaused, setIsOrbitPaused] = useState<boolean>(false);
+
+  // Black Hole Simulator State
+  const [bhMass, setBhMass] = useState<number>(10); // Stellar masses
+  const [bhSpin, setBhSpin] = useState<number>(50); // % spin
+
+  // Moon Explorer State
+  const [moonPhaseIdx, setMoonPhaseIdx] = useState<number>(0);
+  const moonPhases = ['New Moon', 'Waxing Crescent', 'First Quarter', 'Waxing Gibbous', 'Full Moon', 'Waning Gibbous', 'Third Quarter', 'Waning Crescent'];
+
+  // Cosmic Scale State
+  const [scaleStep, setScaleStep] = useState<number>(0);
+
+  // Daily Fact State
+  const [factIdx, setFactIdx] = useState<number>(0);
+
+  // Calculator States
+  const [userEarthAge, setUserEarthAge] = useState<number>(16);
+  const [userWeightKg, setUserWeightKg] = useState<number>(60);
+
+  // Quiz State
+  const [userAnswers, setUserAnswers] = useState<number[]>([]);
+  const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
+
+  // AI Core State
+  const [aiMode, setAiMode] = useState<'simple' | 'detailed'>('simple');
+  const [aiInput, setAiInput] = useState<string>('');
+  const [aiMessages, setAiMessages] = useState<Array<{ sender: 'user' | 'nova'; text: string }>>([
+    {
+      sender: 'nova',
+      text: "👋 Welcome to AstraNOVA AI Core! I'm your cosmic assistant. Ask me anything about planets, black holes, stars, or why the sky is blue!"
+    }
+  ]);
+
+  // Live IST Time
+  const [istTimeStr, setIstTimeStr] = useState<string>('');
 
   useEffect(() => {
-    const stageTwo = window.setTimeout(() => setBootStage(2), 1500)
-    const stageThree = window.setTimeout(() => setBootStage(3), 3500)
-    const complete = window.setTimeout(() => setBooting(false), 5800)
-    return () => {
-      window.clearTimeout(stageTwo)
-      window.clearTimeout(stageThree)
-      window.clearTimeout(complete)
-    }
-  }, [])
+    const updateTime = () => {
+      const now = new Date();
+      const options: Intl.DateTimeFormatOptions = {
+        timeZone: 'Asia/Kolkata',
+        hour12: true,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      };
+      setIstTimeStr(now.toLocaleString('en-IN', options));
+    };
+    updateTime();
+    const interval = setInterval(updateTime, 1000);
+    return () => clearInterval(interval);
+  }, []);
 
-  const stars = useMemo(() => Array.from({ length: 64 }, (_, index) => ({
-    x: `${(index * 37) % 100}%`,
-    y: `${(index * 53) % 100}%`,
-    size: `${index % 9 === 0 ? 3 : index % 3 === 0 ? 2 : 1}px`,
-    delay: `${-((index * 1.7) % 12)}s`,
-    duration: `${9 + (index % 8) * 2}s`,
-    color: index % 7 === 0 ? '#FEF3C7' : index % 3 === 0 ? '#FFFFFF' : '#06B6D4',
-  })), [])
+  // Handle AI Chat
+  const handleAiSend = (query?: string) => {
+    const q = query || aiInput;
+    if (!q.trim()) return;
 
-  const lines = useMemo(() => ['Parsing SPF, DKIM, and DMARC cryptographic signatures...', 'Executing VirusTotal & Google Safe Browsing database lookup...', 'Running NLP heuristics for social engineering indicators...', 'Calculating unified security confidence rating...'], [])
-  const runAudit = () => {
-    if (!input.trim() || scanning) return
-    const validation = processUserInput(input, scanType)
-    const effectiveScanType: ScanType = validation.type === 'URL_ONLY' ? 'url' : scanType
-    if (!validation.isValid) {
-      setAnalysis(analyzeSecurityPayload(input, scanType))
-      setNotice(validation.error ?? 'Incomplete input')
-      window.setTimeout(() => setNotice(''), 3200)
-      return
-    }
-    setScanning(true); setAnalysis(null); setLogStep(0)
-    let step = 0
-    const timer = window.setInterval(() => {
-      step += 1; setLogStep(step)
-      if (step === 4) { window.clearInterval(timer); window.setTimeout(() => { setAnalysis(analyzeSecurityPayload(input, effectiveScanType)); setScanning(false) }, 220) }
-    }, 280)
-  }
-  const chooseSample = (sample: keyof typeof samples) => { setScanType('email'); setInput(samples[sample]); window.setTimeout(() => { const result = analyzeSecurityPayload(samples[sample], 'email'); setAnalysis(result) }, 120); }
-  const downloadReport = () => { if (!analysis) return; const blob = new Blob([JSON.stringify({ product: 'Verifi.ai', input, scanType, analysis, generatedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' }); const href = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = href; a.download = 'verifi-ai-audit-report.json'; a.click(); URL.revokeObjectURL(href) }
-  const copyReport = async () => { await navigator.clipboard?.writeText(`Verifi.ai audit: ${analysis?.headline} — ${analysis?.score}% confidence`); setNotice('Shareable security summary copied to clipboard'); window.setTimeout(() => setNotice(''), 2600) }
-  const submitContact = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    submitUserFeedback(String(data.get('message') ?? ''), String(data.get('name') ?? 'Anonymous'))
-    setSent(true)
-  }
-  const tone = analysis?.verdict === 'clean' ? 'success' : analysis?.verdict === 'suspicious' ? 'warning' : 'danger'
+    const newMsgs = [...aiMessages, { sender: 'user' as const, text: q }];
+    setAiMessages(newMsgs);
+    if (!query) setAiInput('');
 
-  return <main className={`relative min-h-screen overflow-hidden bg-background text-foreground ${booting ? 'is-booting' : 'is-ready'}`}>
-    <div aria-hidden="true" className="cyber-space"><span className="comet comet-one" /><span className="comet comet-two" /><span className="comet comet-three" /><span className="comet comet-four" /><span className="dust-field">{stars.map((star, index) => <i key={index} style={{ '--x': star.x, '--y': star.y, '--size': star.size, '--delay': star.delay, '--duration': star.duration, '--star-color': star.color } as React.CSSProperties} />)}</span></div>
-    {booting && <div className={`boot-screen boot-stage-${bootStage}`} role="status" aria-live="polite" aria-label="Initializing Verifi.ai security engine"><div className="boot-card"><div className="boot-card-topline"><span>VERIFI.AI / SECURE BOOT</span><span>NODE 07</span></div><div className="boot-orbit"><div className="boot-radar" /><div className="boot-shield"><ShieldCheck /></div><span className="boot-trace boot-trace-one" /><span className="boot-trace boot-trace-two" /><span className="boot-flare" /><span className="boot-orbit-dot boot-orbit-dot-one" /><span className="boot-orbit-dot boot-orbit-dot-two" /></div><div className="boot-identity"><strong>VERIFI<span>.AI</span></strong><p>Autonomous signal intelligence for a safer digital world.</p></div><div className="boot-label">{bootStage === 1 ? 'INITIALIZING THREAT VECTOR HEURISTICS...' : bootStage === 2 ? 'CALIBRATING NLP INTENT ENGINE & DMARC/SPF PARSER...' : 'SYSTEM READY - VERIFI.AI CORE ACTIVE'}</div><div className="boot-progress"><span /></div><div className="boot-card-footer"><span>ENCRYPTED SESSION</span><span>BUILD 3.0.7</span></div></div></div>}
-    <header className="sticky top-0 z-50 border-b border-border/70 bg-background/90 backdrop-blur-xl"><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
-      <a href="#top" className="flex items-center gap-3"><span className="brand-mark"><ShieldCheck className="size-5" /></span><span className="font-mono text-lg font-bold tracking-tight">Verifi<span className="text-primary">.ai</span></span><span className="hidden rounded-full border border-primary/30 bg-primary/10 px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-primary sm:inline-flex">v3.0 engine active</span></a>
-      <nav className="hidden items-center gap-7 text-xs text-muted-foreground lg:flex"><a href="#scanner" className="transition-colors hover:text-primary">Scanner Workspace</a><a href="#feeds" className="transition-colors hover:text-primary">Threat Intelligence</a><a href="#examples" className="transition-colors hover:text-primary">Phishing Examples</a><a href="#api" className="transition-colors hover:text-primary">API Docs</a><a href="#contact" className="transition-colors hover:text-primary">Contact</a></nav>
-      <div className="hidden items-center gap-4 sm:flex"><span className="flex items-center gap-2 font-mono text-[10px] text-muted-foreground"><i className="status-dot" />12 threat feeds live</span><a href="#scanner" className="button-primary px-4 py-2 text-xs">Quick audit <ArrowRight className="ml-2 size-3.5" /></a></div>
-      <button aria-label="Toggle menu" className="rounded-md border border-border p-2 lg:hidden" onClick={() => setMobileOpen(!mobileOpen)}>{mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}</button>
-    </div>{mobileOpen && <nav className="flex flex-col gap-4 border-t border-border px-5 py-5 text-sm text-muted-foreground lg:hidden"><a href="#scanner">Scanner Workspace</a><a href="#feeds">Threat Intelligence</a><a href="#examples">Phishing Examples</a><a href="#contact">Contact</a></nav>}</header>
+    setTimeout(() => {
+      const qLower = q.toLowerCase();
+      let response = '';
 
-    <section id="top" className="relative mx-auto max-w-7xl px-5 pb-16 pt-20 lg:px-8 lg:pb-24 lg:pt-28"><div className="hero-grid absolute inset-0 -z-10" /><div className="mx-auto max-w-4xl text-center"><div className="eyebrow"><span className="status-dot" />Autonomous cyber-defense network <ChevronRight className="size-3" /></div><h1 className="mt-7 text-balance font-mono text-4xl font-bold leading-tight tracking-tight sm:text-6xl lg:text-7xl">Know before you <span className="text-primary">trust.</span></h1><p className="mx-auto mt-6 max-w-2xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg">Autonomous AI security intelligence for emails, handles, and links. Detect header spoofing, phishing lures, malicious redirects, and fake sender identities in real time.</p><div className="mt-8 flex flex-wrap justify-center gap-3 text-[10px] font-mono uppercase tracking-widest text-muted-foreground"><span className="flex items-center gap-2"><LockKeyhole className="size-3 text-primary" />zero data retention</span><span className="flex items-center gap-2"><Zap className="size-3 text-primary" />1.2s analysis</span><span className="flex items-center gap-2"><Globe2 className="size-3 text-primary" />12 live feeds</span></div></div></section>
+      if (aiMode === 'simple') {
+        if (qLower.includes('blue') || qLower.includes('sky')) {
+          response = "The sky is blue because Earth's atmosphere scatters sunlight in all directions. Blue light travels in smaller, shorter waves, so it gets scattered more than other colors!";
+        } else if (qLower.includes('black hole')) {
+          response = "A black hole is a spot in space where gravity pulls so hard that even light cannot escape! It happens when a massive star runs out of fuel and collapses.";
+        } else if (qLower.includes('fall') || qLower.includes('sun')) {
+          response = "Planets don't fall into the Sun because they are moving sideways at super high speeds! Gravity pulls them in, but their sideways speed keeps them falling AROUND the Sun in an orbit.";
+        } else {
+          response = `Great question about "${q}"! Space is full of wonder. In simple terms: cosmic gravity and light shape everything we see in the night sky!`;
+        }
+      } else {
+        if (qLower.includes('blue') || qLower.includes('sky')) {
+          response = "Detailed Mode: This is Rayleigh Scattering. Nitrogen and oxygen molecules in Earth's atmosphere scatter short wavelengths of light (blue and violet) more efficiently than longer wavelengths (red). Human eyes are more sensitive to blue light, making the clear sky appear blue.";
+        } else if (qLower.includes('black hole')) {
+          response = "Detailed Mode: A black hole is formed when a star with mass greater than ~20 solar masses undergoes gravitational collapse at the end of its life cycle, compressing into a singularity bounded by an Event Horizon where escape velocity exceeds c.";
+        } else {
+          response = `Detailed Scientific View on "${q}": Planetary motions and astrophysics are governed by universal gravitation, orbital speed balances, and thermodynamic principles.`;
+        }
+      }
 
-    <section id="scanner" className="mx-auto max-w-7xl scroll-mt-24 px-5 pb-24 lg:px-8"><div className="glass-panel overflow-hidden"><div className="flex flex-col justify-between gap-4 border-b border-border p-5 sm:flex-row sm:items-center"><div><div className="section-kicker">01 / analysis workspace</div><h2 className="mt-1 font-mono text-xl font-semibold">Multi-engine payload audit</h2></div><div className="flex items-center gap-2 font-mono text-[10px] text-muted-foreground"><Activity className="size-3 text-primary" />engine ready / client-side deterministic</div></div><div className="p-5 lg:p-8"><div className="tab-list">{([['email', 'Email Content', Mail], ['url', 'URL & Link', Globe2]] as const).map(([key, label, Icon]) => <button key={key} onClick={() => { setScanType(key); setAnalysis(null) }} className={`tab-button ${scanType === key ? 'active' : ''}`}><Icon className="size-4" />{label}</button>)}</div><div className="mt-6 grid gap-6 lg:grid-cols-[1fr_270px]"><div><div className="relative"><textarea aria-label="Security payload" value={input} onChange={(event) => setInput(event.target.value)} placeholder={scanType === 'email' ? 'Paste the complete email body here — no sender headers required...' : 'https://suspicious-domain.example/path'} className="payload-editor" rows={scanType === 'email' ? 11 : 5} /><div className="absolute bottom-3 right-3 font-mono text-[10px] text-muted-foreground">{input.length.toLocaleString()} chars</div>{scanning && <div className="scan-laser" />}</div><div className="mt-4 flex flex-wrap items-center justify-between gap-3"><span className="font-mono text-[10px] text-muted-foreground">Input is processed locally in your browser.</span><button className="button-primary w-full justify-center sm:w-auto" disabled={!input.trim() || scanning} onClick={runAudit}><ScanSearch className="size-4" />{scanning ? 'Engines running...' : 'Run multi-engine AI audit'}<ArrowRight className="size-4" /></button></div></div><div className="sample-panel"><div className="section-kicker">Quick-fill scenarios</div><p className="mt-2 text-xs leading-5 text-muted-foreground">Load a live test vector and inspect how the engine reasons.</p><div className="mt-5 flex flex-col gap-2"><button onClick={() => chooseSample('paypal')} className="sample-button"><span className="sample-icon danger"><AlertTriangle className="size-3.5" /></span><span><b>PayPal urgent phishing</b><small>spoofed brand + HTTP redirect</small></span><ChevronRight className="ml-auto size-3.5" /></button><button onClick={() => chooseSample('bec')} className="sample-button"><span className="sample-icon warning"><MessageSquareText className="size-3.5" /></span><span><b>BEC wire-transfer fraud</b><small>reply-to mismatch + urgency</small></span><ChevronRight className="ml-auto size-3.5" /></button><button onClick={() => chooseSample('vendor')} className="sample-button"><span className="sample-icon success"><CheckCircle2 className="size-3.5" /></span><span><b>Legitimate vendor statement</b><small>aligned authentication signals</small></span><ChevronRight className="ml-auto size-3.5" /></button></div></div></div>{(scanning || analysis) && <div className="mt-8 border-t border-border pt-6">{scanning ? <div className="terminal"><div className="flex items-center gap-2 border-b border-border px-4 py-3 font-mono text-[10px] text-muted-foreground"><Terminal className="size-3 text-primary" />verifi.audit / live execution</div><div className="flex flex-col gap-3 p-5">{lines.map((line, index) => <div key={line} className={`flex gap-3 font-mono text-xs ${index < logStep ? 'text-foreground' : 'text-muted-foreground/40'}`}><span className={index < logStep ? 'text-primary' : ''}>{index < logStep ? '[ok]' : '[--]'}</span><span>{`[${index + 1}/4] ${line}`}</span></div>)}</div></div> : analysis && <Results analysis={analysis} tone={tone} onDownload={downloadReport} onCopy={copyReport} />}</div>}</div></div></section>
+      setAiMessages([...newMsgs, { sender: 'nova', text: response }]);
+    }, 400);
+  };
 
-    <section id="examples" className="border-y border-border bg-card/20 py-20"><div className="mx-auto max-w-7xl px-5 lg:px-8"><div className="grid gap-10 lg:grid-cols-[.8fr_1.2fr] lg:items-end"><div><div className="section-kicker">02 / why verifi</div><h2 className="mt-3 max-w-xl font-mono text-3xl font-semibold leading-tight sm:text-4xl">Attackers only need one believable message.</h2></div><p className="max-w-lg text-sm leading-7 text-muted-foreground">Verifi.ai correlates authentication, reputation, language, and redirect signals into one explainable confidence rating — before a dangerous click becomes a costly incident.</p></div><div className="mt-12 grid gap-4 sm:grid-cols-3"><Metric icon={Radar} value="24.8M+" label="signals analyzed" /><Metric icon={Network} value="12" label="live threat feeds" /><Metric icon={Clock3} value="1.2s" label="median audit time" /></div></div></section>
+  const handleNextFact = () => {
+    setFactIdx((prev) => (prev + 1) % COSMIC_FACTS.length);
+  };
 
-    <section id="feeds" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-24 lg:px-8"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><div className="section-kicker">03 / intelligence mesh</div><h2 className="mt-3 font-mono text-3xl font-semibold">Signals from everywhere.</h2></div><a href="#api" className="flex items-center gap-2 text-xs text-primary hover:underline">Explore API documentation <ArrowRight className="size-3.5" /></a></div><div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{feedCards.map(([name, description, mark, color]) => <div key={name} className="feed-card"><div className={`feed-mark ${color}`}>{mark}</div><div><h3 className="font-mono text-sm font-semibold">{name}</h3><p className="mt-2 text-xs leading-5 text-muted-foreground">{description}</p></div><span className="ml-auto text-muted-foreground"><Check className="size-4" /></span></div>)}</div></section>
+  return (
+    <div className="relative min-h-screen w-full bg-slate-950 text-slate-100 font-sans flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200 overflow-x-hidden">
+      
+      {/* 1. CINEMATIC BACKGROUND LAYER */}
+      <div className="fixed inset-0 pointer-events-none z-0">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black opacity-95" />
+        <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-[140px] animate-pulse" />
+        <div className="absolute bottom-1/4 right-1/4 w-[600px] h-[600px] bg-cyan-600/10 rounded-full blur-[160px] animate-pulse" />
+        <div className="absolute inset-0 bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:36px_36px] opacity-15" />
+      </div>
 
-    <section id="contact" className="mx-auto max-w-7xl scroll-mt-24 px-5 pb-24 lg:px-8"><div className="glass-panel grid gap-10 p-6 lg:grid-cols-[.8fr_1.2fr] lg:p-10"><div><div className="section-kicker">04 / contact operations</div><h2 className="mt-3 font-mono text-3xl font-semibold">Bring clarity to your inbox.</h2><p className="mt-4 max-w-sm text-sm leading-6 text-muted-foreground">Have a security question, integration idea, or an active incident? Our operations team is ready.</p><div className="mt-8 flex flex-col gap-5 text-sm"><a className="contact-line" href="mailto:ankush78313@gmail.com"><span><Mail className="size-4" /></span>ankush78313@gmail.com</a><div className="contact-line"><span><Clock3 className="size-4" /></span>Emergency response within 2 hours</div><div className="contact-line"><span><Globe2 className="size-4" /></span>Global Cyber Security Operations Center</div></div></div><form onSubmit={submitContact} className="grid gap-4 sm:grid-cols-2"><input required name="name" placeholder="Name" className="form-input" /><input required name="email" type="email" placeholder="Email address" className="form-input" /><input required name="subject" placeholder="Subject" className="form-input sm:col-span-2" /><textarea required name="message" placeholder="How can we help?" rows={5} className="form-input sm:col-span-2" />{sent ? <div className="flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300 sm:col-span-2"><CheckCircle2 className="size-4" />Message Transmitted Successfully</div> : <button className="button-primary w-fit sm:col-span-2" type="submit"><Send className="size-4" />Transmit message</button>}</form></div></section>
+      {/* 2. NAVIGATION HEADER */}
+      <header className="relative z-30 sticky top-0 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl px-4 md:px-8 h-16 flex items-center justify-between font-mono">
+        {/* NOVUS Ecosystem Brand */}
+        <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveTab('home')}>
+          <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-500 to-fuchsia-500 flex items-center justify-center shadow-[0_0_20px_rgba(6,182,212,0.4)]">
+            <Zap className="h-5 w-5 text-black fill-black" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] bg-slate-800 text-cyan-400 px-1.5 py-0.5 rounded border border-slate-700">NOVUS</span>
+              <h1 className="text-base font-extrabold tracking-wider text-slate-100 uppercase">
+                Astra<span className="text-cyan-400">NOVA</span>
+              </h1>
+            </div>
+            <p className="text-[9px] text-slate-400 tracking-widest hidden sm:block">EXPLORE. UNDERSTAND. IMAGINE.</p>
+          </div>
+        </div>
 
-    <footer className="border-t border-primary/25 bg-card/30"><div className="mx-auto flex max-w-7xl flex-col gap-8 px-5 py-10 lg:px-8"><div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center"><a href="#top" className="flex items-center gap-3"><span className="brand-mark"><ShieldCheck className="size-5" /></span><span className="font-mono font-bold">Verifi<span className="text-primary">.ai</span></span></a><p className="text-xs text-muted-foreground">Next-Generation Autonomous Inbox Defense</p><div className="flex gap-3"><a aria-label="GitHub" href="#" className="text-[10px] font-mono text-muted-foreground hover:text-primary">GH</a><a aria-label="Twitter" href="#" className="text-[10px] font-mono text-muted-foreground hover:text-primary">X</a><a aria-label="LinkedIn" href="#" className="text-[10px] font-mono text-muted-foreground hover:text-primary">IN</a></div></div><div className="flex flex-col justify-between gap-3 border-t border-border pt-5 text-[10px] text-muted-foreground sm:flex-row"><span>© 2026 Verifi.ai. Built and Maintained by Ankush Pal. All rights reserved.</span><a href="mailto:ankush78313@gmail.com" className="hover:text-primary">ankush78313@gmail.com</a></div></div></footer>
-    {notice && <div className="toast"><Clipboard className="size-4 text-primary" />{notice}</div>}
-  </main>
+        {/* Workspace Nav Pills */}
+        <nav className="hidden lg:flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-xs">
+          <button
+            onClick={() => setActiveTab('home')}
+            className={`px-3 py-1.5 rounded-lg transition-all ${
+              activeTab === 'home' ? 'bg-cyan-500 text-black font-bold' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Home
+          </button>
+          <button
+            onClick={() => setActiveTab('solar')}
+            className={`px-3 py-1.5 rounded-lg transition-all ${
+              activeTab === 'solar' ? 'bg-cyan-500 text-black font-bold' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Solar System
+          </button>
+          <button
+            onClick={() => setActiveTab('ai')}
+            className={`px-3 py-1.5 rounded-lg transition-all ${
+              activeTab === 'ai' ? 'bg-fuchsia-500 text-black font-bold' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            AI Core
+          </button>
+          <button
+            onClick={() => setActiveTab('blackhole')}
+            className={`px-3 py-1.5 rounded-lg transition-all ${
+              activeTab === 'blackhole' ? 'bg-indigo-500 text-white font-bold' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Black Hole
+          </button>
+          <button
+            onClick={() => setActiveTab('moon')}
+            className={`px-3 py-1.5 rounded-lg transition-all ${
+              activeTab === 'moon' ? 'bg-amber-400 text-black font-bold' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Moon
+          </button>
+          <button
+            onClick={() => setActiveTab('scale')}
+            className={`px-3 py-1.5 rounded-lg transition-all ${
+              activeTab === 'scale' ? 'bg-emerald-500 text-black font-bold' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Cosmic Scale
+          </button>
+          <button
+            onClick={() => setActiveTab('novus')}
+            className={`px-3 py-1.5 rounded-lg transition-all ${
+              activeTab === 'novus' ? 'bg-slate-700 text-white font-bold' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            NOVUS
+          </button>
+        </nav>
+
+        {/* Launch Interactive Solar Button */}
+        <button
+          onClick={() => setActiveTab('solar')}
+          className="flex items-center gap-2 bg-gradient-to-r from-cyan-500 to-indigo-500 text-black font-bold px-4 py-1.5 rounded-xl text-xs hover:opacity-90 transition-opacity shadow-[0_0_15px_rgba(6,182,212,0.4)]"
+        >
+          <Compass className="h-4 w-4" />
+          <span className="hidden sm:inline">Launch System</span>
+        </button>
+      </header>
+
+      {/* 3. MAIN WORKSPACE CONTAINER */}
+      <main className="relative z-10 flex-1 p-4 md:p-8 max-w-7xl mx-auto w-full">
+        
+        {/* MOBILE MENU NAV */}
+        <div className="lg:hidden flex overflow-x-auto gap-2 pb-4 mb-4 text-xs font-mono scrollbar-none">
+          {['home', 'solar', 'ai', 'blackhole', 'moon', 'scale', 'calculators', 'quiz', 'novus'].map((t) => (
+            <button
+              key={t}
+              onClick={() => setActiveTab(t as any)}
+              className={`px-3 py-1.5 rounded-lg capitalize whitespace-nowrap border border-slate-800 ${
+                activeTab === t ? 'bg-cyan-500 text-black font-bold' : 'bg-slate-900 text-slate-300'
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+
+        {/* DAILY FACT BANNER */}
+        <div className="mb-6 bg-gradient-to-r from-indigo-950/60 via-slate-900/80 to-slate-950 border border-indigo-500/30 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div>
+              <span className="text-[10px] text-amber-400 uppercase tracking-widest font-bold">TODAY'S COSMIC FACT</span>
+              <p className="text-xs text-slate-200 mt-0.5 font-sans leading-relaxed">{COSMIC_FACTS[factIdx]}</p>
+            </div>
+          </div>
+          <button
+            onClick={handleNextFact}
+            className="flex items-center gap-1.5 text-xs text-cyan-400 bg-cyan-950/50 hover:bg-cyan-900/50 px-3 py-1.5 rounded-xl border border-cyan-800/50 transition-colors whitespace-nowrap"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>Give me another fact</span>
+          </button>
+        </div>
+
+        {/* PAGE TAB 1: HOMEPAGE */}
+        {activeTab === 'home' && (
+          <div className="space-y-12">
+            
+            {/* HERO SECTION */}
+            <div className="text-center space-y-6 py-8 md:py-12">
+              <div className="inline-flex items-center gap-2 bg-slate-900 border border-slate-800 px-4 py-1.5 rounded-full text-xs font-mono text-cyan-400">
+                <CircleDot className="h-3.5 w-3.5 animate-pulse text-cyan-400" />
+                <span>INTERACTIVE ASTRONOMY FOR EVERYONE</span>
+              </div>
+              <h1 className="text-4xl md:text-6xl font-black tracking-tight text-slate-100 uppercase">
+                Explore. Understand. <br />
+                <span className="bg-gradient-to-r from-cyan-400 via-indigo-400 to-fuchsia-400 bg-clip-text text-transparent">
+                  Imagine the Universe.
+                </span>
+              </h1>
+              <p className="text-slate-400 max-w-2xl mx-auto text-sm md:text-base leading-relaxed">
+                Space is enormous, but understanding it shouldn't be complicated. AstraNOVA makes space exploration intuitive, visual, and mind-blowing for beginners and aspiring stargazers.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-4 pt-2 font-mono text-xs">
+                <button
+                  onClick={() => setActiveTab('solar')}
+                  className="bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold px-6 py-3 rounded-xl shadow-[0_0_25px_rgba(6,182,212,0.4)] transition-all flex items-center gap-2"
+                >
+                  <Compass className="h-4 w-4" />
+                  <span>EXPLORE SOLAR SYSTEM</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab('ai')}
+                  className="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-bold px-6 py-3 rounded-xl transition-all flex items-center gap-2"
+                >
+                  <Brain className="h-4 w-4 text-fuchsia-400" />
+                  <span>ASK NOVA AI</span>
+                </button>
+              </div>
+            </div>
+
+            {/* HOMEPAGE FEATURE GRID */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-mono">
+              <div
+                onClick={() => setActiveTab('solar')}
+                className="group cursor-pointer bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 hover:border-cyan-500/50 transition-all hover:bg-slate-900/60"
+              >
+                <div className="h-10 w-10 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                  <Globe className="h-5 w-5" />
+                </div>
+                <h3 className="text-base font-bold text-slate-100 group-hover:text-cyan-400 transition-colors">
+                  Solar System Explorer
+                </h3>
+                <p className="text-xs text-slate-400 mt-2 font-sans leading-relaxed">
+                  Interactive orbit movement, 8 detailed planets, accurate facts, speed controls, and quick comparisons.
+                </p>
+              </div>
+
+              <div
+                onClick={() => setActiveTab('blackhole')}
+                className="group cursor-pointer bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 hover:border-indigo-500/50 transition-all hover:bg-slate-900/60"
+              >
+                <div className="h-10 w-10 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/40 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                  <CircleDot className="h-5 w-5" />
+                </div>
+                <h3 className="text-base font-bold text-slate-100 group-hover:text-indigo-400 transition-colors">
+                  Black Hole Simulator
+                </h3>
+                <p className="text-xs text-slate-400 mt-2 font-sans leading-relaxed">
+                  Adjust mass and spin to see event horizon lensing and accretion disk shifts in real-time.
+                </p>
+              </div>
+
+              <div
+                onClick={() => setActiveTab('ai')}
+                className="group cursor-pointer bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 hover:border-fuchsia-500/50 transition-all hover:bg-slate-900/60"
+              >
+                <div className="h-10 w-10 rounded-xl bg-fuchsia-500/20 text-fuchsia-400 border border-fuchsia-500/40 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                  <Brain className="h-5 w-5" />
+                </div>
+                <h3 className="text-base font-bold text-slate-100 group-hover:text-fuchsia-400 transition-colors">
+                  AstraNOVA AI Core
+                </h3>
+                <p className="text-xs text-slate-400 mt-2 font-sans leading-relaxed">
+                  Friendly cosmic Q&A assistant offering both Simple and Detailed explanation modes.
+                </p>
+              </div>
+            </div>
+
+            {/* QUICK CALCULATORS PREVIEW */}
+            <div className="bg-slate-900/30 border border-slate-800 rounded-2xl p-6">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-6 font-mono">
+                <div className="flex items-center gap-2">
+                  <Scale className="h-5 w-5 text-emerald-400" />
+                  <h2 className="text-base font-bold text-slate-100 uppercase">ASTRONOMY CALCULATORS</h2>
+                </div>
+                <button onClick={() => setActiveTab('calculators')} className="text-xs text-cyan-400 hover:underline flex items-center gap-1">
+                  <span>Open Full Calculators</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 font-mono text-xs">
+                <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+                  <span className="text-cyan-400 font-bold block">🎂 Planet Age Calculator</span>
+                  <div className="flex items-center gap-3">
+                    <label className="text-slate-400">Earth Age:</label>
+                    <input
+                      type="number"
+                      value={userEarthAge}
+                      onChange={(e) => setUserEarthAge(Number(e.target.value))}
+                      className="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100 w-20 focus:outline-none focus:border-cyan-500"
+                    />
+                    <span className="text-slate-500">years</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 pt-2 text-[11px]">
+                    <div className="bg-slate-900 p-2 rounded">Mercury: <strong className="text-cyan-300">{(userEarthAge * (365 / 88)).toFixed(1)} yrs</strong></div>
+                    <div className="bg-slate-900 p-2 rounded">Mars: <strong className="text-red-300">{(userEarthAge * (365 / 687)).toFixed(1)} yrs</strong></div>
+                  </div>
+                </div>
+
+                <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+                  <span className="text-emerald-400 font-bold block">⚖️ Planetary Weight Calculator</span>
+                  <div className="flex items-center gap-3">
+                    <label className="text-slate-400">Earth Weight:</label>
+                    <input
+                      type="number"
+                      value={userWeightKg}
+                      onChange={(e) => setUserWeightKg(Number(e.target.value))}
+                      className="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100 w-20 focus:outline-none focus:border-emerald-500"
+                    />
+                    <span className="text-slate-500">kg</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 pt-2 text-[11px]">
+                    <div className="bg-slate-900 p-2 rounded">Moon: <strong className="text-amber-300">{(userWeightKg * 0.166).toFixed(1)} kg</strong></div>
+                    <div className="bg-slate-900 p-2 rounded">Jupiter: <strong className="text-orange-300">{(userWeightKg * 2.36).toFixed(1)} kg</strong></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        )}
+
+        {/* PAGE TAB 2: SOLAR SYSTEM INTERACTIVE WORKSPACE */}
+        {activeTab === 'solar' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 font-mono">
+            
+            {/* LEFT: INTERACTIVE ORBIT CANVAS */}
+            <div className="lg:col-span-8 border border-slate-800/80 rounded-2xl bg-slate-900/30 backdrop-blur-md relative flex items-center justify-center overflow-hidden min-h-[480px] p-4">
+              
+              {/* Controls Bar */}
+              <div className="absolute top-4 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-2 bg-slate-950/80 border border-slate-800 px-4 py-2 rounded-xl text-xs">
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setIsOrbitPaused(!isOrbitPaused)}
+                    className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-lg text-slate-200 transition-colors"
+                  >
+                    {isOrbitPaused ? <Play className="h-3.5 w-3.5 text-emerald-400" /> : <Pause className="h-3.5 w-3.5 text-amber-400" />}
+                    <span>{isOrbitPaused ? 'Resume' : 'Pause'}</span>
+                  </button>
+                  <div className="flex items-center gap-1 bg-slate-900 px-2 py-1 rounded border border-slate-800">
+                    <span className="text-slate-500">Speed:</span>
+                    {[1, 2, 5].map((s) => (
+                      <button
+                        key={s}
+                        onClick={() => setOrbitSpeed(s)}
+                        className={`px-1.5 py-0.5 rounded text-[10px] ${
+                          orbitSpeed === s ? 'bg-cyan-500 text-black font-bold' : 'text-slate-400'
+                        }`}
+                      >
+                        {s}x
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <span className="text-[11px] text-cyan-400 hidden sm:inline">Click any planet to inspect details</span>
+              </div>
+
+              {/* ORBIT SYSTEM VISUALIZATION */}
+              <div className="relative flex items-center justify-center scale-75 sm:scale-95 md:scale-100 my-12">
+                
+                {/* Central Sun */}
+                <button
+                  onClick={() => setSelectedPlanet(PLANETS_DATA.sun)}
+                  className="z-20 relative rounded-full transition-transform hover:scale-110"
+                  title="The Sun"
+                >
+                  <div className={`h-16 w-16 rounded-full ${PLANETS_DATA.sun.color} ${PLANETS_DATA.sun.glowColor} flex items-center justify-center font-black text-slate-950 text-[10px]`}>
+                    SUN
+                  </div>
+                </button>
+
+                {/* Planet Orbits */}
+                {Object.values(PLANETS_DATA)
+                  .filter((p) => p.id !== 'sun')
+                  .map((planet) => {
+                    const isSelected = selectedPlanet.id === planet.id;
+                    const durationSec = isOrbitPaused ? 0 : planet.orbitDuration / orbitSpeed;
+
+                    return (
+                      <React.Fragment key={planet.id}>
+                        {/* Orbit Ring */}
+                        <div
+                          className="absolute rounded-full border border-slate-800/80 pointer-events-none"
+                          style={{
+                            width: `${planet.distancePx * 2}px`,
+                            height: `${planet.distancePx * 2}px`
+                          }}
+                        />
+
+                        {/* Animated Orbit Container */}
+                        <div
+                          className="absolute rounded-full flex items-center justify-center"
+                          style={{
+                            width: `${planet.distancePx * 2}px`,
+                            height: `${planet.distancePx * 2}px`,
+                            animation: durationSec > 0 ? `orbitSpin ${durationSec}s linear infinite` : 'none'
+                          }}
+                        >
+                          <button
+                            onClick={() => setSelectedPlanet(planet)}
+                            style={{
+                              width: `${planet.sizePx}px`,
+                              height: `${planet.sizePx}px`,
+                              transform: `translateX(${planet.distancePx}px)`
+                            }}
+                            className={`rounded-full ${planet.color} ${planet.glowColor} transition-transform hover:scale-150 ${
+                              isSelected ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-950 scale-125' : ''
+                            }`}
+                            title={planet.name}
+                          />
+                        </div>
+                      </React.Fragment>
+                    );
+                  })}
+              </div>
+
+              <style jsx>{`
+                @keyframes orbitSpin {
+                  from { transform: rotate(0deg); }
+                  to { transform: rotate(360deg); }
+                }
+              `}</style>
+            </div>
+
+            {/* RIGHT: PLANET INSPECTOR PANEL */}
+            <div className="lg:col-span-4 border border-slate-800/80 rounded-2xl bg-slate-900/40 backdrop-blur-md p-5 flex flex-col justify-between space-y-4">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <div>
+                    <span className="text-[10px] text-cyan-400 uppercase tracking-widest block font-bold">
+                      {selectedPlanet.type}
+                    </span>
+                    <h2 className="text-2xl font-black text-slate-100">{selectedPlanet.name}</h2>
+                    <p className="text-xs text-slate-400 font-sans mt-0.5">{selectedPlanet.tagline}</p>
+                  </div>
+                  <div className={`h-8 w-8 rounded-full ${selectedPlanet.color} ${selectedPlanet.glowColor}`} />
+                </div>
+
+                {/* Quick Stats Grid */}
+                <div className="grid grid-cols-2 gap-2.5 text-xs">
+                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
+                    <span className="text-slate-500 text-[10px] flex items-center gap-1 mb-0.5">
+                      <Compass className="h-3 w-3 text-cyan-400" /> DISTANCE
+                    </span>
+                    <p className="font-bold text-slate-200">{selectedPlanet.distanceFromSun}</p>
+                  </div>
+
+                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
+                    <span className="text-slate-500 text-[10px] flex items-center gap-1 mb-0.5">
+                      <Globe className="h-3 w-3 text-emerald-400" /> DIAMETER
+                    </span>
+                    <p className="font-bold text-slate-200">{selectedPlanet.diameter}</p>
+                  </div>
+
+                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
+                    <span className="text-slate-500 text-[10px] flex items-center gap-1 mb-0.5">
+                      <Weight className="h-3 w-3 text-fuchsia-400" /> MASS
+                    </span>
+                    <p className="font-bold text-slate-200">{selectedPlanet.mass}</p>
+                  </div>
+
+                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
+                    <span className="text-slate-500 text-[10px] flex items-center gap-1 mb-0.5">
+                      <Flame className="h-3 w-3 text-amber-400" /> AVG TEMP
+                    </span>
+                    <p className="font-bold text-slate-200">{selectedPlanet.avgTemp}</p>
+                  </div>
+
+                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
+                    <span className="text-slate-500 text-[10px] flex items-center gap-1 mb-0.5">
+                      <Clock className="h-3 w-3 text-indigo-400" /> DAY LENGTH
+                    </span>
+                    <p className="font-bold text-slate-200">{selectedPlanet.dayLength}</p>
+                  </div>
+
+                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
+                    <span className="text-slate-500 text-[10px] flex items-center gap-1 mb-0.5">
+                      <Moon className="h-3 w-3 text-cyan-400" /> MOONS
+                    </span>
+                    <p className="font-bold text-slate-200">{selectedPlanet.moons}</p>
+                  </div>
+                </div>
+
+                {/* About Paragraph */}
+                <div className="bg-slate-950/80 border border-slate-800 p-3.5 rounded-xl text-xs space-y-1">
+                  <span className="text-cyan-400 font-bold block text-[11px]">ABOUT {selectedPlanet.name.toUpperCase()}</span>
+                  <p className="text-slate-300 font-sans leading-relaxed text-[11px]">{selectedPlanet.about}</p>
+                </div>
+
+                {/* Did You Know */}
+                <div className="bg-gradient-to-br from-amber-950/30 to-slate-950 border border-amber-500/30 p-3.5 rounded-xl text-xs space-y-1">
+                  <span className="text-amber-400 font-bold flex items-center gap-1 text-[11px]">
+                    <Sparkles className="h-3.5 w-3.5" /> DID YOU KNOW?
+                  </span>
+                  <p className="text-slate-200 font-sans leading-relaxed text-[11px]">{selectedPlanet.didYouKnow}</p>
+                </div>
+              </div>
+
+              {/* Planet Selector Pills */}
+              <div className="flex items-center gap-1 overflow-x-auto pt-2 border-t border-slate-800">
+                {Object.values(PLANETS_DATA).map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => setSelectedPlanet(p)}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap transition-colors ${
+                      selectedPlanet.id === p.id ? 'bg-cyan-500 text-black' : 'bg-slate-950 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+          </div>
+        )}
+
+        {/* PAGE TAB 3: BLACK HOLE SIMULATOR */}
+        {activeTab === 'blackhole' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 font-mono">
+            {/* BLACK HOLE VISUAL CANVAS */}
+            <div className="lg:col-span-7 border border-indigo-900/50 rounded-2xl bg-slate-950 p-6 flex flex-col items-center justify-center min-h-[420px] relative overflow-hidden">
+              <div className="absolute top-4 left-4 text-xs text-indigo-400 flex items-center gap-2">
+                <CircleDot className="h-4 w-4 animate-spin" />
+                <span>GRAVITATIONAL LENSING VISUALIZER</span>
+              </div>
+
+              {/* Dynamic Animated Black Hole SVG */}
+              <div className="relative flex items-center justify-center my-8">
+                {/* Outer Accretion Glow */}
+                <div
+                  className="absolute rounded-full bg-gradient-to-tr from-amber-500 via-orange-600 to-indigo-600 opacity-80 blur-2xl animate-pulse"
+                  style={{
+                    width: `${bhMass * 14 + 100}px`,
+                    height: `${bhMass * 14 + 100}px`,
+                    transform: `rotate(${bhSpin * 3.6}deg)`
+                  }}
+                />
+                {/* Accretion Ring */}
+                <div
+                  className="absolute rounded-full border-4 border-amber-400/80 border-t-indigo-500/80 animate-spin"
+                  style={{
+                    width: `${bhMass * 12 + 60}px`,
+                    height: `${bhMass * 4 + 20}px`,
+                    animationDuration: `${Math.max(1, 10 - bhSpin / 10)}s`
+                  }}
+                />
+                {/* Event Horizon (Black Center) */}
+                <div
+                  className="z-10 rounded-full bg-black border border-indigo-500/50 shadow-[0_0_50px_rgba(0,0,0,1)] flex items-center justify-center"
+                  style={{
+                    width: `${bhMass * 8 + 30}px`,
+                    height: `${bhMass * 8 + 30}px`
+                  }}
+                >
+                  <span className="text-[9px] text-slate-600 font-bold">SINGULARITY</span>
+                </div>
+              </div>
+
+              <p className="text-xs text-slate-400 text-center max-w-sm mt-4 font-sans">
+                Adjust controls on the right to alter the mass and spin parameters of the event horizon.
+              </p>
+            </div>
+
+            {/* SIMULATOR CONTROLS & PHYSICS EXPLANATION */}
+            <div className="lg:col-span-5 space-y-6">
+              <div className="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 space-y-5">
+                <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
+                  <Sliders className="h-4 w-4 text-indigo-400" />
+                  <span>SIMULATOR CONTROLS</span>
+                </h3>
+
+                <div className="space-y-2">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-slate-400">Black Hole Mass:</span>
+                    <span className="text-indigo-400 font-bold">{bhMass} Solar Masses ($M_\odot$)</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="3"
+                    max="30"
+                    value={bhMass}
+                    onChange={(e) => setBhMass(Number(e.target.value))}
+                    className="w-full accent-indigo-500 bg-slate-950"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-slate-400">Rotation / Spin Speed:</span>
+                    <span className="text-amber-400 font-bold">{bhSpin}% Speed of Light</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="99"
+                    value={bhSpin}
+                    onChange={(e) => setBhSpin(Number(e.target.value))}
+                    className="w-full accent-amber-500 bg-slate-950"
+                  />
+                </div>
+              </div>
+
+              <div className="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 space-y-3 font-sans">
+                <h4 className="text-xs font-mono font-bold text-cyan-400 uppercase tracking-widest">
+                  WHAT IS HAPPENING?
+                </h4>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  As you increase <strong>Mass</strong>, the radius of the <em>Event Horizon</em> (the boundary where nothing, not even light, can escape) grows wider. Increasing <strong>Spin</strong> speeds up the rotation of the <em>Accretion Disk</em>—superheated gas and dust orbiting the black hole at near light speed.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* PAGE TAB 4: MOON EXPLORER */}
+        {activeTab === 'moon' && (
+          <div className="space-y-8 font-mono">
+            <div className="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+              
+              {/* Moon Phase Visualizer */}
+              <div className="md:col-span-5 flex flex-col items-center justify-center p-6 bg-slate-950 rounded-xl border border-slate-800">
+                <div className="h-32 w-32 rounded-full bg-slate-800 border-2 border-slate-700 relative overflow-hidden flex items-center justify-center shadow-[0_0_30px_rgba(255,255,255,0.1)]">
+                  {/* Dynamic Shadow Mask overlay simulating phase */}
+                  <div
+                    className="absolute inset-0 bg-slate-950 transition-all duration-300"
+                    style={{
+                      clipPath: moonPhaseIdx === 4 ? 'circle(0%)' : `circle(${Math.abs(4 - moonPhaseIdx) * 22}%)`
+                    }}
+                  />
+                  <div className="h-28 w-28 rounded-full bg-amber-100 opacity-90 blur-[1px]" />
+                </div>
+                <h3 className="text-base font-bold text-amber-300 mt-4">{moonPhases[moonPhaseIdx]}</h3>
+                <p className="text-[11px] text-slate-400 mt-1">Phase {moonPhaseIdx + 1} of 8</p>
+              </div>
+
+              {/* Interactive Phase Buttons & Facts */}
+              <div className="md:col-span-7 space-y-4">
+                <h2 className="text-lg font-bold text-slate-100 uppercase">🌙 MOON EXPLORER & PHASES</h2>
+                <p className="text-xs text-slate-300 font-sans leading-relaxed">
+                  The Moon does not produce its own light—it reflects sunlight. As the Moon orbits Earth every 27.3 days, the angle of sunlight changing relative to Earth creates the 8 lunar phases.
+                </p>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
+                  {moonPhases.map((phase, idx) => (
+                    <button
+                      key={phase}
+                      onClick={() => setMoonPhaseIdx(idx)}
+                      className={`p-2 rounded-lg text-[11px] font-bold border text-center transition-all ${
+                        moonPhaseIdx === idx
+                          ? 'bg-amber-400 text-black border-amber-300'
+                          : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-700'
+                      }`}
+                    >
+                      {phase}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+            </div>
+          </div>
+        )}
+
+        {/* PAGE TAB 5: COSMIC SCALE */}
+        {activeTab === 'scale' && (
+          <div className="max-w-3xl mx-auto space-y-8 font-mono">
+            <div className="text-center space-y-2">
+              <h2 className="text-2xl font-black text-slate-100 uppercase">🌌 COSMIC SCALE EXPLORER</h2>
+              <p className="text-xs text-slate-400 font-sans">Step outward from human scale to the edge of the observable universe.</p>
+            </div>
+
+            <div className="bg-slate-900/40 border border-slate-800 rounded-2xl p-8 text-center space-y-6">
+              <div className="text-6xl my-4">{COSMIC_SCALE_STEPS[scaleStep].visual}</div>
+              <div>
+                <span className="text-xs text-cyan-400 font-bold uppercase tracking-widest block">LEVEL {scaleStep + 1} OF 6</span>
+                <h3 className="text-2xl font-extrabold text-slate-100">{COSMIC_SCALE_STEPS[scaleStep].level}</h3>
+                <span className="text-sm font-bold text-amber-300 block mt-1">Scale: {COSMIC_SCALE_STEPS[scaleStep].scale}</span>
+              </div>
+              <p className="text-xs text-slate-300 max-w-md mx-auto font-sans leading-relaxed">
+                {COSMIC_SCALE_STEPS[scaleStep].desc}
+              </p>
+
+              {/* Step Navigation */}
+              <div className="flex items-center justify-between pt-4 border-t border-slate-800">
+                <button
+                  disabled={scaleStep === 0}
+                  onClick={() => setScaleStep((p) => p - 1)}
+                  className="px-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 disabled:opacity-40 hover:bg-slate-900"
+                >
+                  ← Zoom In
+                </button>
+                <div className="flex gap-1.5">
+                  {COSMIC_SCALE_STEPS.map((_, i) => (
+                    <div
+                      key={i}
+                      className={`h-2 w-2 rounded-full ${scaleStep === i ? 'bg-cyan-400' : 'bg-slate-800'}`}
+                    />
+                  ))}
+                </div>
+                <button
+                  disabled={scaleStep === COSMIC_SCALE_STEPS.length - 1}
+                  onClick={() => setScaleStep((p) => p + 1)}
+                  className="px-4 py-2 rounded-xl bg-cyan-500 text-black font-bold text-xs disabled:opacity-40 hover:bg-cyan-400"
+                >
+                  Zoom Out →
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* PAGE TAB 6: NOVA AI CORE WORKSPACE */}
+        {activeTab === 'ai' && (
+          <div className="max-w-4xl mx-auto border border-slate-800/80 rounded-2xl bg-slate-900/30 backdrop-blur-md flex flex-col h-[580px] font-mono overflow-hidden">
+            {/* AI Header */}
+            <div className="px-6 py-4 border-b border-slate-800 bg-slate-950/80 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="h-8 w-8 rounded-lg bg-fuchsia-500/20 text-fuchsia-400 border border-fuchsia-500/40 flex items-center justify-center">
+                  <Brain className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-slate-100">ASTRANOVA AI CORE</h2>
+                  <p className="text-[10px] text-slate-400">BEGINNER-FRIENDLY COSMIC ASSISTANT</p>
+                </div>
+              </div>
+
+              {/* Explanation Mode Toggle */}
+              <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800 text-[11px]">
+                <button
+                  onClick={() => setAiMode('simple')}
+                  className={`px-3 py-1 rounded transition-colors ${
+                    aiMode === 'simple' ? 'bg-fuchsia-500 text-black font-bold' : 'text-slate-400'
+                  }`}
+                >
+                  Simple Explanation
+                </button>
+                <button
+                  onClick={() => setAiMode('detailed')}
+                  className={`px-3 py-1 rounded transition-colors ${
+                    aiMode === 'detailed' ? 'bg-indigo-500 text-white font-bold' : 'text-slate-400'
+                  }`}
+                >
+                  Detailed Explanation
+                </button>
+              </div>
+            </div>
+
+            {/* Chat Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              {aiMessages.map((m, idx) => (
+                <div key={idx} className={`flex flex-col ${m.sender === 'user' ? 'items-end' : 'items-start'}`}>
+                  <span className="text-[10px] text-slate-500 mb-1">{m.sender === 'user' ? 'YOU' : 'NOVA AI'}</span>
+                  <div
+                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs font-sans leading-relaxed ${
+                      m.sender === 'user'
+                        ? 'bg-cyan-500 text-slate-950 font-semibold'
+                        : 'bg-slate-950 border border-slate-800 text-slate-200'
+                    }`}
+                  >
+                    {m.text}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Quick Prompt Chips */}
+            <div className="px-6 py-2 flex items-center gap-2 overflow-x-auto text-[11px] border-t border-slate-900 bg-slate-950/40">
+              <span className="text-slate-500 whitespace-nowrap">Suggested:</span>
+              {['Why is the sky blue?', 'Why don\'t planets fall into the Sun?', 'What is a black hole?'].map((p, i) => (
+                <button
+                  key={i}
+                  onClick={() => handleAiSend(p)}
+                  className="whitespace-nowrap px-3 py-1 rounded-full bg-slate-950 border border-slate-800 text-slate-300 hover:text-cyan-400 transition-colors"
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+
+            {/* Input Bar */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleAiSend();
+              }}
+              className="p-4 bg-slate-950 border-t border-slate-800 flex items-center gap-2"
+            >
+              <input
+                type="text"
+                value={aiInput}
+                onChange={(e) => setAiInput(e.target.value)}
+                placeholder="Ask NOVA anything about astronomy..."
+                className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+              />
+              <button type="submit" className="p-2.5 bg-fuchsia-500 text-black font-bold rounded-xl hover:bg-fuchsia-400 transition-colors">
+                <Send className="h-4 w-4" />
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* PAGE TAB 7: NOVUS ECOSYSTEM SECTION */}
+        {activeTab === 'novus' && (
+          <div className="space-y-8 font-mono">
+            <div className="text-center space-y-3 max-w-2xl mx-auto">
+              <span className="text-xs text-cyan-400 font-bold tracking-widest uppercase">THE NOVUS ECOSYSTEM</span>
+              <h2 className="text-3xl font-black text-slate-100">EXPERIMENTAL TECHNOLOGY PRODUCTS</h2>
+              <p className="text-xs text-slate-400 font-sans leading-relaxed">
+                NOVUS is an umbrella initiative bringing forward experimental, high-impact digital applications.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+              {/* Verifi.ai Card */}
+              <div className="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 space-y-4 hover:border-cyan-500/50 transition-all">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="h-6 w-6 text-emerald-400" />
+                    <h3 className="text-lg font-bold text-slate-100">Verifi.ai</h3>
+                  </div>
+                  <span className="text-[10px] bg-emerald-950 text-emerald-400 px-2 py-0.5 rounded border border-emerald-800">
+                    LIVE PRODUCT
+                  </span>
+                </div>
+                <p className="text-xs text-slate-300 font-sans leading-relaxed">
+                  Know before you trust. Next-generation cybersecurity and digital safety intelligence platform.
+                </p>
+                <a
+                  href="https://v0-novus-verifi-ai.vercel.app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-xs text-cyan-400 hover:text-cyan-300 font-bold"
+                >
+                  <span>Visit Verifi.ai</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+
+              {/* AstraNOVA Card */}
+              <div className="bg-slate-900/40 border border-cyan-500/50 rounded-2xl p-6 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Zap className="h-6 w-6 text-cyan-400" />
+                    <h3 className="text-lg font-bold text-slate-100">AstraNOVA</h3>
+                  </div>
+                  <span className="text-[10px] bg-cyan-950 text-cyan-400 px-2 py-0.5 rounded border border-cyan-800">
+                    CURRENT VIEW
+                  </span>
+                </div>
+                <p className="text-xs text-slate-300 font-sans leading-relaxed">
+                  Explore. Understand. Imagine the Universe. Interactive astronomy education for the next generation.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+      </main>
+
+      {/* 4. FOOTER WITH LIVE IST TIME */}
+      <footer className="relative z-20 border-t border-slate-800/80 bg-slate-950/90 py-6 px-6 font-mono text-xs text-slate-400 flex flex-col md:flex-row items-center justify-between gap-4 mt-12">
+        <div className="flex items-center gap-3">
+          <div className="h-6 w-6 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold">
+            N
+          </div>
+          <span>AstraNOVA — A NOVUS Ecosystem Project</span>
+        </div>
+
+        {/* Live IST Clock Display */}
+        <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl text-[11px] text-cyan-300">
+          <Clock className="h-3.5 w-3.5 text-cyan-400" />
+          <span>IST: {istTimeStr || 'Loading Indian Standard Time...'}</span>
+        </div>
+
+        <div className="flex items-center gap-4 text-[11px]">
+          <a
+            href="https://v0-novus-verifi-ai.vercel.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-cyan-400 transition-colors flex items-center gap-1"
+          >
+            <span>Verifi.ai</span>
+            <ExternalLink className="h-3 w-3" />
+          </a>
+          <span>© NOVUS Ecosystem</span>
+        </div>
+      </footer>
+
+    </div>
+  );
 }
 
-function PhoneIcon() { return <span className="font-mono text-xs">TEL</span> }
-function Metric({ icon: Icon, value, label }: { icon: typeof Activity; value: string; label: string }) { return <div className="metric-card"><Icon className="size-5 text-primary" /><strong className="mt-4 font-mono text-2xl">{value}</strong><span className="text-xs text-muted-foreground">{label}</span></div> }
-function submitUserFeedback(fromName: string, message: string) {
-  const subject = encodeURIComponent(`Verifi.ai feedback from ${fromName}`)
-  const body = encodeURIComponent(`${message}\n\nSubmitted by: ${fromName}`)
-  window.location.href = `mailto:ankush78313@gmail.com?subject=${subject}&body=${body}`
-}
-
-function toVirusTotalIdentifier(url: string) {
-  const normalizedUrl = url.trim().replace(/[.,]+$/, '')
-  const bytes = new TextEncoder().encode(normalizedUrl)
-  return crypto.subtle.digest('SHA-256', bytes).then((digest) => Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, '0')).join(''))
-}
-
-function URLResultsTable({ analysis, onLink }: { analysis: Analysis; onLink?: (link: string) => void }) {
-  const [selectedUrl, setSelectedUrl] = useState<string | null>(null)
-  const table = analysis.urlForensics
-  const selectedHost = selectedUrl?.replace(/^https?:\/\//, '').split('/')[0].split(':')[0] ?? ''
-  const labels = selectedHost.split('.').filter(Boolean)
-  const apex = labels.slice(-2).join('.') || 'Unavailable'
-  return <div className="mt-8 overflow-hidden rounded-xl border border-border bg-background/50">
-    <div className="flex flex-col justify-between gap-3 border-b border-border bg-card/40 p-5 sm:flex-row sm:items-center"><div><div className="section-kicker">URL_ONLY / forensic table</div><h4 className="mt-1 font-mono text-lg font-semibold">Deep link inspection</h4></div><span className="signal good">{analysis.links.length} link{analysis.links.length === 1 ? '' : 's'} extracted</span></div>
-    <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-xs"><thead className="border-b border-border bg-card/30 font-mono uppercase tracking-wider text-muted-foreground"><tr><th className="px-5 py-4">Forensic vector</th><th className="px-5 py-4">Detected data</th><th className="px-5 py-4 text-right">Assessment</th></tr></thead><tbody className="divide-y divide-border/70"><tr><td className="px-5 py-4 font-semibold">Target domain</td><td className="px-5 py-4 text-primary">{table?.domainName ?? 'Unavailable'}</td><td className="px-5 py-4 text-right">{table?.tldRiskRating ?? 'REVIEW'}</td></tr><tr><td className="px-5 py-4 font-semibold">Canonical apex</td><td className="px-5 py-4">{table?.canonicalDomain ?? 'Unavailable'}</td><td className="px-5 py-4 text-right">{table?.typosquattingDetected ? 'Typosquatting detected' : 'No lookalike detected'}</td></tr><tr><td className="px-5 py-4 font-semibold">Protocol integrity</td><td className="px-5 py-4">{table?.sslCertificate ?? 'UNKNOWN'}</td><td className="px-5 py-4 text-right">{table?.sslCertificate === 'VALID' ? 'Encrypted' : 'Plain HTTP'}</td></tr><tr><td className="px-5 py-4 font-semibold">Redirect trajectory</td><td className="max-w-[360px] truncate px-5 py-4">{table?.finalDestinationUrl ?? 'Unavailable'}</td><td className="px-5 py-4 text-right">{table?.redirectChainDetected ? 'Hidden hops found' : 'Direct target'}</td></tr><tr><td className="px-5 py-4 font-semibold">Behavioral intent</td><td className="px-5 py-4 text-rose-300">{table?.targetCategory ?? 'UNKNOWN'}</td><td className="px-5 py-4 text-right">Safety {table?.safetyScore ?? analysis.score}/100</td></tr></tbody></table></div>
-    <div className="flex flex-wrap gap-2 border-t border-border p-4">{analysis.links.map((link) => <button key={link} className="rounded border border-primary/30 bg-primary/5 px-3 py-2 text-left font-mono text-[10px] text-primary hover:bg-primary/10" onClick={() => { setSelectedUrl(link); onLink?.(link) }}>{link}</button>)}</div>
-    {analysis.score < 50 && <div className="border-t border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200" role="alert"><div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider"><AlertTriangle className="size-4" /> High-priority URL threat warning</div><p className="mt-2 text-xs text-rose-100/80">This destination exceeds the critical threat threshold. Do not open it or submit credentials.</p></div>}
-    <div className="border-t border-border bg-primary/5 p-4 text-xs text-primary"><strong>Action required:</strong> Do not click or submit credentials until the destination is independently verified.</div>
-    <div className="border-t border-cyan-400/20 bg-cyan-400/5 p-4 text-xs text-cyan-100"><p className="font-semibold">To be more clarified, kindly refer to VirusTotal for better clarifications.</p><a className="mt-2 inline-flex break-all font-mono text-[10px] text-cyan-300 underline decoration-cyan-300/40 underline-offset-4 hover:text-white" href={`https://www.virustotal.com/gui/url/${btoa(analysis.links[0] ?? '').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')}`} target="_blank" rel="noreferrer">Open VirusTotal URL analysis <ArrowRight className="ml-2 size-3" /></a><p className="mt-2 text-[10px] text-cyan-100/60">Verifi.ai performs structural heuristics here; VirusTotal can provide live multi-engine verification.</p></div>
-    {selectedUrl && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-background/80 p-5 backdrop-blur-xl" role="dialog" aria-modal="true" aria-label="URL forensic inspection"><div className="glass-panel w-full max-w-lg p-6"><div className="flex items-start justify-between gap-4"><div><div className="section-kicker">Interactive URL decoder</div><h5 className="mt-2 font-mono text-xl font-semibold">Canonical destination map</h5></div><button className="icon-button" aria-label="Close URL inspection" onClick={() => setSelectedUrl(null)}><X className="size-4" /></button></div><div className="mt-6 grid gap-3 text-xs"><div className="rounded border border-border bg-card/40 p-4"><span className="text-muted-foreground">Submitted URL</span><p className="mt-2 break-all font-mono text-primary">{selectedUrl}</p></div><div className="grid gap-3 sm:grid-cols-3"><div className="rounded border border-border p-3"><span className="text-muted-foreground">Canonical apex</span><strong className="mt-2 block font-mono">{apex}</strong></div><div className="rounded border border-border p-3"><span className="text-muted-foreground">Subdomain tree</span><strong className="mt-2 block break-all font-mono">{labels.slice(0, -2).join(' › ') || 'root'}</strong></div><div className="rounded border border-border p-3"><span className="text-muted-foreground">Protocol</span><strong className="mt-2 block font-mono">{selectedUrl.startsWith('https://') ? 'TLS encrypted' : 'Unencrypted HTTP'}</strong></div></div></div></div></div>}
-  </div>
-}
-
-function Results({ analysis, tone, onDownload, onCopy, onLink }: { analysis: Analysis; tone: string; onDownload: () => void; onCopy: () => void; onLink?: (link: string) => void }) {
-  if (analysis.inputType === 'URL_ONLY') return <URLResultsTable analysis={analysis} onLink={onLink} />
-  return <EmailResultsCard analysis={analysis} tone={tone} onDownload={onDownload} onCopy={onCopy} onLink={onLink} />
-}
-
-function EmailResultsCard({ analysis, tone, onDownload, onCopy, onLink }: { analysis: Analysis; tone: string; onDownload: () => void; onCopy: () => void; onLink?: (link: string) => void }) {
-  const circumference = 2 * Math.PI * 47
-  return <div className="results-wrap">{!analysis.valid && <div className="mb-6 flex items-start gap-3 border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200"><AlertTriangle className="mt-0.5 size-4 shrink-0" /><div><strong className="font-mono text-xs uppercase tracking-wider">Invalid Input Detected</strong><p className="mt-1 text-xs text-red-100/75">{analysis.errorMessage}</p><p className="mt-2 font-mono text-[10px] text-red-100/60">Diagnostic: paste a complete email body, raw RFC-822 headers, or a valid web link.</p></div></div>}<div className="flex flex-col justify-between gap-6 lg:flex-row"><div className="flex items-center gap-5">{analysis.valid && <div className={`score-ring ${tone}`} style={{ '--score': `${analysis.score}`, '--circumference': circumference } as React.CSSProperties}><svg viewBox="0 0 110 110"><circle className="ring-track" cx="55" cy="55" r="47" /><circle className="ring-value" cx="55" cy="55" r="47" /></svg><span><b>{analysis.score}</b><small>/ 100</small></span></div>}<div><div className={`verdict-label ${tone}`}>{analysis.verdict === 'clean' ? 'low risk' : analysis.verdict === 'suspicious' ? 'review recommended' : 'high confidence threat'}</div><h3 className="mt-2 font-mono text-2xl font-semibold">{analysis.headline}</h3><p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">{analysis.summary}</p></div></div><div className="flex gap-2 self-start"><button onClick={onDownload} className="icon-button" title="Download audit report"><Download className="size-4" /></button><button onClick={onCopy} className="icon-button" title="Copy shareable link"><Clipboard className="size-4" /></button></div></div><div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><MatrixCard title="Authentication" icon={LockKeyhole}><Signal label="SPF" value={!analysis.authProvided ? 'NOT PROVIDED' : analysis.auth.spf === null ? 'N/A' : analysis.auth.spf ? 'PASS' : 'FAIL'} good={analysis.auth.spf === true} /><Signal label="DKIM" value={!analysis.authProvided ? 'NOT PROVIDED' : analysis.auth.dkim === null ? 'N/A' : analysis.auth.dkim ? 'PASS' : 'FAIL'} good={analysis.auth.dkim === true} /><Signal label="DMARC" value={!analysis.authProvided ? 'NOT PROVIDED' : analysis.auth.dmarc === null ? 'N/A' : analysis.auth.dmarc ? 'PASS' : 'FAIL'} good={analysis.auth.dmarc === true} />{analysis.authMessage && <p className="border-t border-border pt-3 text-[10px] leading-4 text-muted-foreground">{analysis.authMessage}</p>}</MatrixCard><MatrixCard title="Identity reputation" icon={ShieldCheck}><Signal label="Typosquatting" value={analysis.typosquat ? 'DETECTED' : 'CLEAR'} good={!analysis.typosquat} /><Signal label="Disposable email" value={analysis.disposable ? 'DETECTED' : 'CLEAR'} good={!analysis.disposable} /><Signal label="Entity confidence" value={analysis.typosquat ? 'LOW' : 'HIGH'} good={!analysis.typosquat} /></MatrixCard><MatrixCard title="Intent analysis" icon={Sparkles}><Signal label="Urgency markers" value={`${analysis.urgency} found`} good={analysis.urgency === 0} /><Signal label="Financial markers" value={`${analysis.financial} found`} good={analysis.financial === 0} /><Signal label="NLP risk" value={analysis.urgency + analysis.financial > 2 ? 'ELEVATED' : 'LOW'} good={analysis.urgency + analysis.financial <= 2} /></MatrixCard><MatrixCard title="URL sandbox" icon={Globe2}><Signal label="Links extracted" value={`${analysis.links.length}`} good={!analysis.links.length || analysis.redirectRisk === 0} /><Signal label="TLS / SSL" value={analysis.insecure ? 'INSECURE' : 'VALID'} good={!analysis.insecure} /><Signal label="Redirect risk" value={analysis.redirectRisk ? 'HIGH' : 'LOW'} good={!analysis.redirectRisk} /></MatrixCard></div>{analysis.flags.length > 0 && <div className="mt-5 flex flex-wrap gap-2">{analysis.flags.map((flag) => <span className="flag-chip" key={flag}><AlertTriangle className="size-3" />{flag}</span>)}</div>}</div>
-}
-function MatrixCard({ title, icon: Icon, children }: { title: string; icon: typeof Activity; children: React.ReactNode }) { return <div className="matrix-card"><div className="flex items-center gap-2 border-b border-border pb-3 text-xs font-semibold"><Icon className="size-4 text-primary" />{title}</div><div className="mt-3 flex flex-col gap-3">{children}</div></div> }
-function Signal({ label, value, good }: { label: string; value: string; good: boolean }) { return <div className="flex items-center justify-between gap-2"><span className="text-[10px] text-muted-foreground">{label}</span><span className={`signal ${good ? 'good' : 'bad'}`}>{good ? <Check className="size-3" /> : <AlertTriangle className="size-3" />}{value}</span></div> }
