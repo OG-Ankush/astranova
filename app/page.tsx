@@ -288,17 +288,21 @@ const COSMIC_SCALE_STEPS = [
 ];
 
 const SPACE_OBJECTS = [
-  { name: 'Andromeda Galaxy', type: 'Spiral Galaxy', distance: '2.5 million light-years', desc: 'The nearest major galaxy to our Milky Way. It contains roughly 1 trillion stars.', icon: '🌌' },
-  { name: 'Orion Nebula', type: 'Stellar Nursery', distance: '1,344 light-years', desc: 'A massive cloud of dust and gas where thousands of brand new stars are being born right now.', icon: '✨' },
-  { name: 'Pillars of Creation', type: 'Interstellar Gas Pillars', distance: '6,500 light-years', desc: 'Towering columns of hydrogen gas and dust inside the Eagle Nebula captured by JWST.', icon: '🔭' },
-  { name: 'Betelgeuse', type: 'Red Supergiant Star', distance: '642 light-years', desc: 'A colossal dying star in Orion so huge that if placed at the center of our Solar System, it would swallow Jupiter!', icon: '🔴' }
+  { name: 'Andromeda Galaxy', type: 'Spiral Galaxy', distance: '2.5 million light-years', desc: 'The nearest major galaxy to the Milky Way, home to roughly one trillion stars.', why: 'We are watching a future cosmic merger in progress; Andromeda and the Milky Way will meet in about 4.5 billion years.', visual: 'from-cyan-500/60 via-indigo-700/30 to-transparent' },
+  { name: 'Orion Nebula', type: 'Stellar Nursery', distance: '1,344 light-years', desc: 'A luminous cloud of gas and dust where thousands of stars are being born.', why: 'Its sculpted clouds reveal stellar birth in real time and are visible to the unaided eye.', visual: 'from-fuchsia-500/60 via-violet-700/30 to-transparent' },
+  { name: 'Crab Nebula', type: 'Supernova Remnant', distance: '6,500 light-years', desc: 'The expanding remains of a star recorded by Chinese astronomers in 1054 CE.', why: 'At its heart spins a neutron star 30 times per second, powering a living cosmic lighthouse.', visual: 'from-rose-500/60 via-orange-700/30 to-transparent' },
+  { name: 'Pillars of Creation', type: 'Interstellar Gas Pillars', distance: '6,500 light-years', desc: 'Towering columns of hydrogen and dust inside the Eagle Nebula.', why: 'New stars are forming inside these vast structures, making the image a portrait of creation.', visual: 'from-amber-500/60 via-indigo-900/30 to-transparent' },
+  { name: 'Sirius', type: 'Binary Star System', distance: '8.6 light-years', desc: 'The brightest star in Earth’s night sky, paired with a tiny white dwarf.', why: 'Its companion was once a massive star and is now a city-sized stellar ember.', visual: 'from-white via-cyan-400/30 to-transparent' },
+  { name: 'Betelgeuse', type: 'Red Supergiant', distance: '642 light-years', desc: 'A dying star in Orion hundreds of times wider than the Sun.', why: 'Its eventual supernova will briefly shine brighter than the full Moon.', visual: 'from-red-500/70 via-orange-700/30 to-transparent' },
+  { name: 'Polaris', type: 'Cepheid Variable', distance: '433 light-years', desc: 'The North Star, aligned almost directly with Earth’s rotational axis.', why: 'Its steady position has guided travelers for centuries while its brightness pulses predictably.', visual: 'from-blue-300/70 via-indigo-500/30 to-transparent' },
+  { name: 'Black Holes', type: 'Relativistic Object', distance: '26,000 light-years to Sgr A*', desc: 'Regions where spacetime curves so intensely that even light cannot escape.', why: 'They turn gravity into a natural laboratory for testing the edges of physics.', visual: 'from-violet-500/70 via-black to-transparent' }
 ];
 
 const SPACE_MISSIONS = [
-  { name: 'Apollo 11', era: '1969', agency: 'NASA', goal: 'First Human Moon Landing', achievement: 'Neil Armstrong and Buzz Aldrin became the first humans to set foot on another world.', icon: '🚀' },
-  { name: 'Voyager 1', era: '1977 - Present', agency: 'NASA', goal: 'Outer Planets & Interstellar Space', achievement: 'The farthest human-made object from Earth, currently exploring space beyond our Solar System.', icon: '📡' },
-  { name: 'James Webb Space Telescope', era: '2021 - Present', agency: 'NASA/ESA/CSA', goal: 'Deep Infrared Universe', achievement: 'Capturing light from the very first galaxies formed after the Big Bang over 13.5 billion years ago.', icon: '🔭' },
-  { name: 'Perseverance Rover', era: '2020 - Present', agency: 'NASA', goal: 'Mars Ancient Life Search', achievement: 'Exploring Jezero Crater on Mars, collecting rock samples, and launching the Ingenuity helicopter.', icon: '🤖' }
+  { name: 'Apollo 11', era: '1969', agency: 'NASA', goal: 'First Human Moon Landing', achievement: 'Armstrong and Aldrin became the first humans on another world, while Collins orbited above. The crew returned lunar samples and proved a historic goal achievable.' },
+  { name: 'Voyager 1', era: '1977 — Present', agency: 'NASA', goal: 'Outer Planets & Interstellar Space', achievement: 'After revealing Jupiter and Saturn in extraordinary detail, Voyager 1 crossed into interstellar space and still sends a whisper of data home.' },
+  { name: 'James Webb Space Telescope', era: '2021 — Present', agency: 'NASA / ESA / CSA', goal: 'Infrared Deep-Space Astronomy', achievement: 'JWST sees through cosmic dust and studies the first galaxies, exoplanet atmospheres, star formation, and the chemistry of distant worlds.' },
+  { name: 'Mars Exploration', era: '1997 — Present', agency: 'NASA and international partners', goal: 'Search for Ancient Habitability', achievement: 'Curiosity investigates Gale Crater while Perseverance caches Jezero rocks for a future sample return, uncovering evidence of ancient Martian water.' }
 ];
 
 const QUIZ_QUESTIONS = [
@@ -410,24 +414,31 @@ export default function AstraNovaApp() {
       const qLower = q.toLowerCase();
       let response = '';
 
-      if (aiMode === 'simple') {
-        if (qLower.includes('blue') || qLower.includes('sky')) {
-          response = "The sky is blue because Earth's atmosphere scatters sunlight in all directions. Blue light travels in smaller, shorter waves, so it gets scattered more than other colors!";
-        } else if (qLower.includes('black hole')) {
-          response = "A black hole is a spot in space where gravity pulls so hard that even light cannot escape! It happens when a massive star runs out of fuel and collapses.";
-        } else if (qLower.includes('fall') || qLower.includes('sun')) {
-          response = "Planets don't fall into the Sun because they are moving sideways at super high speeds! Gravity pulls them in, but their sideways speed keeps them falling AROUND the Sun in an orbit.";
-        } else {
-          response = `Great question about "${q}"! Space is full of wonder. In simple terms: cosmic gravity and light shape everything we see in the night sky!`;
-        }
+      const greeting = /^(hi|hello|hey|namaste|good morning|good evening)\b/i.test(q.trim());
+      if (greeting) {
+        response = aiMode === 'simple'
+          ? 'Hello, stargazer. I’m NOVA—ready to turn a big cosmic question into a clear, beautiful idea. What would you like to explore?'
+          : 'Greetings. I’m NOVA, the AstraNOVA knowledge interface. Ask for an object, mechanism, mission, or thought experiment and I’ll answer with scientific context.';
+      } else if (qLower.includes('blue') || qLower.includes('sky')) {
+        response = aiMode === 'simple'
+          ? 'Earth’s atmosphere is like a giant filter. It scatters the short blue waves of sunlight in every direction, so blue light reaches your eyes from across the sky.'
+          : 'The blue sky is primarily Rayleigh scattering: atmospheric molecules scatter shorter wavelengths more efficiently than longer wavelengths. Violet scatters even more, but human vision and the Sun’s spectrum make blue dominant.';
+      } else if (qLower.includes('black hole') || qLower.includes('event horizon')) {
+        response = aiMode === 'simple'
+          ? 'Imagine spacetime as a deep cosmic whirlpool. Past its event horizon, every possible path leads inward—even light cannot swim back out.'
+          : 'A black hole is a region bounded by an event horizon where the escape velocity exceeds c. Stellar examples form through gravitational collapse; the observed boundary is not a surface, but a causal limit in curved spacetime.';
+      } else if (qLower.includes('mars') || qLower.includes('rover')) {
+        response = aiMode === 'simple'
+          ? 'Mars is a cold desert with a watery past. Rovers are our patient geologists, reading rocks like pages from a very old diary.'
+          : 'Mars preserves mineral and sedimentary evidence of ancient aqueous environments. Curiosity studies habitability in Gale Crater, while Perseverance samples Jezero Crater rocks for future laboratory analysis.';
+      } else if (qLower.includes('what if') || qLower.includes('theoretical') || qLower.includes('scenario')) {
+        response = aiMode === 'simple'
+          ? 'That is a wonderful thought experiment. Tell me the starting conditions—mass, distance, atmosphere, or time—and we can follow the consequences step by step.'
+          : 'A useful theoretical scenario needs initial conditions and governing constraints. Specify the mass, energy, distance, or timescale, and I’ll reason from gravity, thermodynamics, and orbital dynamics.';
+      } else if (aiMode === 'simple') {
+        response = `Let’s explore “${q}” together. The short version is that space is a conversation between gravity, light, matter, and time. I can unpack any part with an analogy or a concrete example.`;
       } else {
-        if (qLower.includes('blue') || qLower.includes('sky')) {
-          response = "Detailed Mode: This is Rayleigh Scattering. Nitrogen and oxygen molecules in Earth's atmosphere scatter short wavelengths of light (blue and violet) more efficiently than longer wavelengths (red). Human eyes are more sensitive to blue light, making the clear sky appear blue.";
-        } else if (qLower.includes('black hole')) {
-          response = "Detailed Mode: A black hole is formed when a star with mass greater than ~20 solar masses undergoes gravitational collapse at the end of its life cycle, compressing into a singularity bounded by an Event Horizon where escape velocity exceeds c.";
-        } else {
-          response = `Detailed Scientific View on "${q}": Planetary motions and astrophysics are governed by universal gravitation, orbital speed balances, and thermodynamic principles.`;
-        }
+        response = `For “${q},” I’d separate the answer into the relevant physical mechanisms, observational evidence, and uncertainty. Ask a narrower follow-up if you want equations, scale comparisons, or mission data.`;
       }
 
       setAiMessages([...newMsgs, { sender: 'nova', text: response }]);
@@ -509,6 +520,8 @@ export default function AstraNovaApp() {
           >
             Moon
           </button>
+          <button onClick={() => setActiveTab('objects')} className={`px-3 py-1.5 rounded-lg transition-all ${activeTab === 'objects' ? 'bg-fuchsia-500 text-black font-bold' : 'text-slate-400 hover:text-slate-200'}`}>Objects</button>
+          <button onClick={() => setActiveTab('missions')} className={`px-3 py-1.5 rounded-lg transition-all ${activeTab === 'missions' ? 'bg-amber-400 text-black font-bold' : 'text-slate-400 hover:text-slate-200'}`}>Missions</button>
           <button
             onClick={() => setActiveTab('scale')}
             className={`px-3 py-1.5 rounded-lg transition-all ${
@@ -527,14 +540,19 @@ export default function AstraNovaApp() {
           </button>
         </nav>
 
-        {/* Launch Interactive Solar Button */}
-        <button
-          onClick={() => setActiveTab('solar')}
-          className="flex items-center gap-2 bg-gradient-to-r from-cyan-500 to-indigo-500 text-black font-bold px-4 py-1.5 rounded-xl text-xs hover:opacity-90 transition-opacity shadow-[0_0_15px_rgba(6,182,212,0.4)]"
-        >
-          <Compass className="h-4 w-4" />
-          <span className="hidden sm:inline">Launch System</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <div className="hidden sm:flex items-center gap-2 rounded-xl border border-cyan-500/20 bg-slate-900/70 px-3 py-1.5 text-[10px] text-cyan-200">
+            <Clock className="h-3.5 w-3.5 text-cyan-400" />
+            <span>IST {istTimeStr || '—'}</span>
+          </div>
+          <button
+            onClick={() => setActiveTab('solar')}
+            className="flex items-center gap-2 bg-gradient-to-r from-cyan-500 to-indigo-500 text-black font-bold px-4 py-1.5 rounded-xl text-xs hover:opacity-90 transition-opacity shadow-[0_0_15px_rgba(6,182,212,0.4)]"
+          >
+            <Compass className="h-4 w-4" />
+            <span className="hidden sm:inline">Launch System</span>
+          </button>
+        </div>
       </header>
 
       {/* 3. MAIN WORKSPACE CONTAINER */}
@@ -542,7 +560,7 @@ export default function AstraNovaApp() {
         
         {/* MOBILE MENU NAV */}
         <div className="lg:hidden flex overflow-x-auto gap-2 pb-4 mb-4 text-xs font-mono scrollbar-none">
-          {['home', 'solar', 'ai', 'blackhole', 'moon', 'scale', 'calculators', 'quiz', 'novus'].map((t) => (
+          {['home', 'solar', 'ai', 'blackhole', 'moon', 'objects', 'missions', 'scale', 'calculators', 'quiz', 'novus'].map((t) => (
             <button
               key={t}
               onClick={() => setActiveTab(t as any)}
@@ -1015,15 +1033,8 @@ export default function AstraNovaApp() {
               
               {/* Moon Phase Visualizer */}
               <div className="md:col-span-5 flex flex-col items-center justify-center p-6 bg-slate-950 rounded-xl border border-slate-800">
-                <div className="h-32 w-32 rounded-full bg-slate-800 border-2 border-slate-700 relative overflow-hidden flex items-center justify-center shadow-[0_0_30px_rgba(255,255,255,0.1)]">
-                  {/* Dynamic Shadow Mask overlay simulating phase */}
-                  <div
-                    className="absolute inset-0 bg-slate-950 transition-all duration-300"
-                    style={{
-                      clipPath: moonPhaseIdx === 4 ? 'circle(0%)' : `circle(${Math.abs(4 - moonPhaseIdx) * 22}%)`
-                    }}
-                  />
-                  <div className="h-28 w-28 rounded-full bg-amber-100 opacity-90 blur-[1px]" />
+                <div className="moon-surface h-32 w-32 rounded-full border-2 border-slate-600 relative overflow-hidden flex items-center justify-center shadow-[0_0_36px_rgba(226,232,240,0.18)]">
+                  <div className={`moon-light moon-phase-${moonPhaseIdx}`} aria-label={`${moonPhases[moonPhaseIdx]} illumination`} />
                 </div>
                 <h3 className="text-base font-bold text-amber-300 mt-4">{moonPhases[moonPhaseIdx]}</h3>
                 <p className="text-[11px] text-slate-400 mt-1">Phase {moonPhaseIdx + 1} of 8</p>
@@ -1057,7 +1068,22 @@ export default function AstraNovaApp() {
           </div>
         )}
 
-        {/* PAGE TAB 5: COSMIC SCALE */}
+        {/* PAGE TAB 5: SPACE OBJECT GALLERY */}
+        {activeTab === 'objects' && (
+          <section className="space-y-8 font-mono">
+            <div className="max-w-2xl space-y-3"><span className="text-xs tracking-widest text-cyan-400">DEEP-SKY CATALOG</span><h2 className="text-3xl font-black text-white">SPACE OBJECTS THAT REWRITE SCALE</h2><p className="text-sm leading-relaxed text-slate-400 font-sans">From stellar nurseries to event horizons, meet the landmarks that make the universe feel both immense and intimate.</p></div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {SPACE_OBJECTS.map((object) => <article key={object.name} className="group overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/50 backdrop-blur-md transition hover:-translate-y-1 hover:border-cyan-400/50"><div className={`h-28 bg-gradient-to-br ${object.visual} relative`}><div className="absolute inset-0 opacity-50 [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:20px_20px]" /><div className="absolute bottom-3 left-4 text-xs uppercase tracking-widest text-white/70">{object.type}</div></div><div className="space-y-3 p-4"><div><h3 className="text-base font-bold text-white">{object.name}</h3><p className="mt-1 text-[11px] text-cyan-300">{object.distance}</p></div><p className="font-sans text-xs leading-relaxed text-slate-300">{object.desc}</p><div className="border-t border-slate-800 pt-3"><span className="text-[10px] font-bold uppercase tracking-widest text-fuchsia-300">Why it is mind-blowing</span><p className="mt-1 font-sans text-[11px] leading-relaxed text-slate-400">{object.why}</p></div></div></article>)}
+            </div>
+          </section>
+        )}
+
+        {/* PAGE TAB 6: SPACE MISSIONS */}
+        {activeTab === 'missions' && (
+          <section className="space-y-8 font-mono"><div className="max-w-2xl space-y-3"><span className="text-xs tracking-widest text-amber-300">HUMANITY’S COSMIC ARCHIVE</span><h2 className="text-3xl font-black text-white">MISSIONS BEYOND THE HORIZON</h2><p className="font-sans text-sm leading-relaxed text-slate-400">A concise field guide to the missions that changed what we know—and what we dare to ask next.</p></div><div className="grid gap-4 md:grid-cols-2">{SPACE_MISSIONS.map((mission, index) => <article key={mission.name} className="relative rounded-2xl border border-slate-800 bg-slate-900/50 p-6 backdrop-blur-md"><span className="absolute right-5 top-5 text-4xl font-black text-white/5">0{index + 1}</span><div className="mb-5 flex items-start justify-between gap-4"><div><h3 className="text-xl font-bold text-white">{mission.name}</h3><p className="mt-1 text-[11px] uppercase tracking-widest text-cyan-300">{mission.era} · {mission.agency}</p></div><Rocket className="h-5 w-5 text-amber-300" /></div><p className="text-sm font-bold text-slate-200">{mission.goal}</p><p className="mt-3 font-sans text-sm leading-relaxed text-slate-400">{mission.achievement}</p></article>)}</div></section>
+        )}
+
+        {/* PAGE TAB 7: COSMIC SCALE */}
         {activeTab === 'scale' && (
           <div className="max-w-3xl mx-auto space-y-8 font-mono">
             <div className="text-center space-y-2">
@@ -1206,7 +1232,7 @@ export default function AstraNovaApp() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
               {/* Verifi.ai Card */}
               <div className="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 space-y-4 hover:border-cyan-500/50 transition-all">
                 <div className="flex items-center justify-between">
@@ -1259,7 +1285,7 @@ export default function AstraNovaApp() {
           <div className="h-6 w-6 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold">
             N
           </div>
-          <span>AstraNOVA — A NOVUS Ecosystem Project</span>
+          <div><span className="block">AstraNOVA — A NOVUS Ecosystem Project</span><span className="mt-1 block text-[10px] text-slate-500">This is a personal project built for educational exploration under the NOVUS ecosystem.</span></div>
         </div>
 
         {/* Live IST Clock Display */}
@@ -1278,7 +1304,7 @@ export default function AstraNovaApp() {
             <span>Verifi.ai</span>
             <ExternalLink className="h-3 w-3" />
           </a>
-          <span>© NOVUS Ecosystem</span>
+          <span>Built and maintained by Ankush Pal. All rights reserved. © 2026.</span>
         </div>
       </footer>
 
