@@ -802,7 +802,7 @@ export default function AstraNovaApp() {
 
                         {/* Animated Orbit Container */}
                         <div
-                          className="absolute rounded-full flex items-center justify-center"
+                          className="absolute rounded-full flex items-center justify-center pointer-events-none"
                           style={{
                             width: `${planet.distancePx * 2}px`,
                             height: `${planet.distancePx * 2}px`,
@@ -810,16 +810,18 @@ export default function AstraNovaApp() {
                           }}
                         >
                           <button
+                            type="button"
                             onClick={() => setSelectedPlanet(planet)}
                             style={{
                               width: `${planet.sizePx}px`,
                               height: `${planet.sizePx}px`,
                               transform: `translateX(${planet.distancePx}px)`
                             }}
-                            className={`rounded-full ${planet.color} ${planet.glowColor} transition-transform hover:scale-150 ${
+                            className={`pointer-events-auto relative z-30 rounded-full ${planet.color} ${planet.glowColor} transition-transform hover:scale-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
                               isSelected ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-950 scale-125' : ''
                             }`}
-                            title={planet.name}
+                            title={`Inspect ${planet.name}`}
+                            aria-label={`Inspect ${planet.name}`}
                           />
                         </div>
                       </React.Fragment>
@@ -1284,10 +1286,14 @@ export default function AstraNovaApp() {
                   <span className="text-[10px] bg-fuchsia-950/80 text-fuchsia-300 px-2 py-0.5 rounded border border-fuchsia-800/70 whitespace-nowrap">
                     COMING SOON
                   </span>
-                </div>
-                <p className="text-xs text-slate-300 font-sans leading-relaxed">
-                  Intelligent systems designed to help people think deeper, create faster, and navigate what comes next.
-                </p>
+                  </div>
+                  <div className="flex items-center gap-3 rounded-xl border border-fuchsia-400/20 bg-fuchsia-950/20 px-4 py-3">
+                    <span className="text-3xl font-black tracking-[0.35em] text-fuchsia-200 animate-pulse drop-shadow-[0_0_14px_rgba(232,121,249,0.9)]">???</span>
+                    <span className="text-[10px] uppercase tracking-widest text-fuchsia-300/80">Signal forming</span>
+                  </div>
+                  <p className="text-xs text-slate-300 font-sans leading-relaxed">
+                    Intelligent systems designed to help people think deeper, create faster, and navigate what comes next.
+                  </p>
               </div>
 
               {/* Coming Soon: Interactive / Game Technology */}
@@ -1300,10 +1306,14 @@ export default function AstraNovaApp() {
                   <span className="text-[10px] bg-indigo-950/80 text-indigo-300 px-2 py-0.5 rounded border border-indigo-800/70 whitespace-nowrap">
                     COMING SOON
                   </span>
-                </div>
-                <p className="text-xs text-slate-300 font-sans leading-relaxed">
-                  Immersive experiences where playful interaction, simulation, and meaningful discovery meet.
-                </p>
+                  </div>
+                  <div className="flex items-center gap-3 rounded-xl border border-indigo-300/20 bg-indigo-950/25 px-4 py-3">
+                    <span className="text-3xl font-black tracking-[0.35em] text-indigo-100 animate-pulse drop-shadow-[0_0_14px_rgba(129,140,248,0.95)]">???</span>
+                    <span className="text-[10px] uppercase tracking-widest text-indigo-300/80">World loading</span>
+                  </div>
+                  <p className="text-xs text-slate-300 font-sans leading-relaxed">
+                    Immersive experiences where playful interaction, simulation, and meaningful discovery meet.
+                  </p>
               </div>
 
               {/* NOVUS Labs */}
