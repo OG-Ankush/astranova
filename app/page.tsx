@@ -777,9 +777,13 @@ export default function AstraNovaApp() {
                   className="z-20 relative rounded-full transition-transform hover:scale-110"
                   title="The Sun"
                 >
-                  <div className={`h-16 w-16 rounded-full ${PLANETS_DATA.sun.color} ${PLANETS_DATA.sun.glowColor} flex items-center justify-center font-black text-slate-950 text-[10px]`}>
-                    SUN
-                  </div>
+                  <div
+                    aria-label="Solar star"
+                    className={`h-16 w-16 rounded-full ${PLANETS_DATA.sun.glowColor}`}
+                    style={{
+                      background: 'radial-gradient(circle at 35% 30%, #fff7c2 0%, #ffd45a 28%, #f59e0b 62%, #c2410c 100%)'
+                    }}
+                  />
                 </button>
 
                 {/* Planet Orbits */}
@@ -818,10 +822,20 @@ export default function AstraNovaApp() {
                             style={{
                               width: `${planet.sizePx}px`,
                               height: `${planet.sizePx}px`,
-                              transform: `translateX(${planet.distancePx}px)`
+                              transform: `translateX(${planet.distancePx}px)`,
+                              background: {
+                                mercury: 'radial-gradient(circle at 32% 28%, #d6d3d1 0%, #78716c 45%, #292524 100%)',
+                                venus: 'radial-gradient(circle at 30% 25%, #fff1b8 0%, #d6a64a 45%, #7c4418 100%)',
+                                earth: 'radial-gradient(circle at 30% 25%, #dbeafe 0%, #38bdf8 28%, #14532d 58%, #172554 100%)',
+                                mars: 'radial-gradient(circle at 32% 26%, #fdba74 0%, #c2410c 45%, #571c0b 100%)',
+                                jupiter: 'radial-gradient(ellipse at 50% 35%, #fef3c7 0%, #c08457 30%, #92400e 52%, #f5d0a9 66%, #78350f 100%)',
+                                saturn: 'radial-gradient(circle at 32% 27%, #fff7c2 0%, #d6b875 42%, #765b32 100%)',
+                                uranus: 'radial-gradient(circle at 30% 25%, #ecfeff 0%, #67e8f9 42%, #155e75 100%)',
+                                neptune: 'radial-gradient(circle at 30% 25%, #bfdbfe 0%, #2563eb 44%, #172554 100%)'
+                              }[planet.id]
                             }}
-                            className={`pointer-events-auto relative z-30 rounded-full ${planet.color} ${planet.glowColor} transition-transform hover:scale-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
-                              isSelected ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-950 scale-125' : ''
+                            className={`pointer-events-auto relative z-30 rounded-full ${planet.glowColor} transition-shadow hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
+                              isSelected ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-950' : ''
                             }`}
                             title={`Inspect ${planet.name}`}
                             aria-label={`Inspect ${planet.name}`}
