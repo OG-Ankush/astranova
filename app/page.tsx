@@ -371,10 +371,11 @@ export default function AstraNovaApp() {
   // AI Core State
   const [aiMode, setAiMode] = useState<'simple' | 'detailed'>('simple');
   const [aiInput, setAiInput] = useState<string>('');
-  const [aiMessages, setAiMessages] = useState<Array<{ sender: 'user' | 'nova'; text: string }>>([
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiMessages, setAiMessages] = useState<Array<{ sender: 'user' | 'nova'; text: string; sources?: Array<{ title: string; url: string; source: string }> }>>([
     {
       sender: 'nova',
-      text: "👋 Welcome to AstraNOVA AI Core! I'm your cosmic assistant. Ask me anything about planets, black holes, stars, or why the sky is blue!"
+      text: "Welcome to AstraNOVA AI Core. I can search current public astronomy sources, missions, and observatory updates in real time. Ask me anything about the universe."
     }
   ]);
 
@@ -401,48 +402,29 @@ export default function AstraNovaApp() {
     return () => clearInterval(interval);
   }, []);
 
-  // Handle AI Chat
-  const handleAiSend = (query?: string) => {
-    const q = query || aiInput;
-    if (!q.trim()) return;
+  // Handle AI Chat with live public-web grounding
+  const handleAiSend = async (query?: string) => {
+    const q = (query || aiInput).trim();
+    if (!q || aiLoading) return;
 
-    const newMsgs = [...aiMessages, { sender: 'user' as const, text: q }];
-    setAiMessages(newMsgs);
-    if (!query) setAiInput('');
+    setAiMessages((messages) => [...messages, { sender: 'user', text: q }]);
+    setAiInput('');
+    setAiLoading(true);
 
-    setTimeout(() => {
-      const qLower = q.toLowerCase();
-      let response = '';
-
-      const greeting = /^(hi|hello|hey|namaste|good morning|good evening)\b/i.test(q.trim());
-      if (greeting) {
-        response = aiMode === 'simple'
-          ? 'Hello, stargazer. I’m NOVA—ready to turn a big cosmic question into a clear, beautiful idea. What would you like to explore?'
-          : 'Greetings. I’m NOVA, the AstraNOVA knowledge interface. Ask for an object, mechanism, mission, or thought experiment and I’ll answer with scientific context.';
-      } else if (qLower.includes('blue') || qLower.includes('sky')) {
-        response = aiMode === 'simple'
-          ? 'Earth’s atmosphere is like a giant filter. It scatters the short blue waves of sunlight in every direction, so blue light reaches your eyes from across the sky.'
-          : 'The blue sky is primarily Rayleigh scattering: atmospheric molecules scatter shorter wavelengths more efficiently than longer wavelengths. Violet scatters even more, but human vision and the Sun’s spectrum make blue dominant.';
-      } else if (qLower.includes('black hole') || qLower.includes('event horizon')) {
-        response = aiMode === 'simple'
-          ? 'Imagine spacetime as a deep cosmic whirlpool. Past its event horizon, every possible path leads inward—even light cannot swim back out.'
-          : 'A black hole is a region bounded by an event horizon where the escape velocity exceeds c. Stellar examples form through gravitational collapse; the observed boundary is not a surface, but a causal limit in curved spacetime.';
-      } else if (qLower.includes('mars') || qLower.includes('rover')) {
-        response = aiMode === 'simple'
-          ? 'Mars is a cold desert with a watery past. Rovers are our patient geologists, reading rocks like pages from a very old diary.'
-          : 'Mars preserves mineral and sedimentary evidence of ancient aqueous environments. Curiosity studies habitability in Gale Crater, while Perseverance samples Jezero Crater rocks for future laboratory analysis.';
-      } else if (qLower.includes('what if') || qLower.includes('theoretical') || qLower.includes('scenario')) {
-        response = aiMode === 'simple'
-          ? 'That is a wonderful thought experiment. Tell me the starting conditions—mass, distance, atmosphere, or time—and we can follow the consequences step by step.'
-          : 'A useful theoretical scenario needs initial conditions and governing constraints. Specify the mass, energy, distance, or timescale, and I’ll reason from gravity, thermodynamics, and orbital dynamics.';
-      } else if (aiMode === 'simple') {
-        response = `Let’s explore “${q}” together. The short version is that space is a conversation between gravity, light, matter, and time. I can unpack any part with an analogy or a concrete example.`;
-      } else {
-        response = `For “${q},” I’d separate the answer into the relevant physical mechanisms, observational evidence, and uncertainty. Ask a narrower follow-up if you want equations, scale comparisons, or mission data.`;
-      }
-
-      setAiMessages([...newMsgs, { sender: 'nova', text: response }]);
-    }, 400);
+    try {
+      const response = await fetch('/api/ai-core', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: q, mode: aiMode }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Research unavailable');
+      setAiMessages((messages) => [...messages, { sender: 'nova', text: data.text, sources: data.sources }]);
+    } catch {
+      setAiMessages((messages) => [...messages, { sender: 'nova', text: 'I could not reach the live research layer just now. Please try that question again.' }]);
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   const handleNextFact = () => {
@@ -1200,8 +1182,20 @@ export default function AstraNovaApp() {
                   >
                     {m.text}
                   </div>
+                  {m.sender === 'nova' && m.sources && m.sources.length > 0 && (
+                    <div className="mt-2 flex max-w-[85%] flex-wrap gap-1.5">
+                      {m.sources.map((source) => (
+                        <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-cyan-500/25 bg-cyan-950/40 px-2 py-1 text-[10px] text-cyan-300 transition hover:border-cyan-400 hover:text-cyan-100">
+                          <ExternalLink className="h-2.5 w-2.5" /> {source.source}
+                        </a>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ))}
+              {aiLoading && (
+                <div className="flex items-center gap-2 text-[10px] text-fuchsia-300"><Activity className="h-3.5 w-3.5 animate-pulse" /> SEARCHING NASA, ESA, ISRO & ASTRONOMICAL SOURCES...</div>
+              )}
             </div>
 
             {/* Quick Prompt Chips */}
@@ -1219,6 +1213,9 @@ export default function AstraNovaApp() {
             </div>
 
             {/* Input Bar */}
+            <div className="border-t border-slate-900 bg-slate-950/70 px-6 pt-3 text-center text-[10px] leading-relaxed text-slate-500">
+              AstraNOVA AI Core synthesizes real-time public scientific data using AI. Always verify critical facts with official space agencies.
+            </div>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1230,10 +1227,11 @@ export default function AstraNovaApp() {
                 type="text"
                 value={aiInput}
                 onChange={(e) => setAiInput(e.target.value)}
-                placeholder="Ask NOVA anything about astronomy..."
-                className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                placeholder={aiLoading ? 'NOVA is researching live sources...' : 'Ask NOVA anything about astronomy...'}
+                disabled={aiLoading}
+                className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 disabled:cursor-wait disabled:opacity-60"
               />
-              <button type="submit" className="p-2.5 bg-fuchsia-500 text-black font-bold rounded-xl hover:bg-fuchsia-400 transition-colors">
+              <button type="submit" disabled={aiLoading} className="p-2.5 bg-fuchsia-500 text-black font-bold rounded-xl hover:bg-fuchsia-400 transition-colors disabled:cursor-wait disabled:opacity-50">
                 <Send className="h-4 w-4" />
               </button>
             </form>
