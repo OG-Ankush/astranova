@@ -811,7 +811,10 @@ export default function AstraNovaApp() {
                         >
                           <button
                             type="button"
-                            onClick={() => setSelectedPlanet(planet)}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setSelectedPlanet(planet);
+                            }}
                             style={{
                               width: `${planet.sizePx}px`,
                               height: `${planet.sizePx}px`,
