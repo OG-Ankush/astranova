@@ -343,6 +343,17 @@ interface CosmicTrack {
   accent: string;
 }
 
+const MOON_PHASES = [
+  { name: 'New Moon', illumination: 0, age: 0, status: 'Reset point', meaning: 'The Moon is between Earth and the Sun; its sunlit side faces away from us.', direction: 'dark', icon: '●' },
+  { name: 'Waxing Crescent', illumination: 12, age: 3.7, status: 'Waxing', meaning: 'A slim sunlit arc appears on the right as the Moon begins its cycle.', direction: 'waxing', icon: '◔' },
+  { name: 'First Quarter', illumination: 50, age: 7.4, status: 'Waxing', meaning: 'Half of the visible lunar disk is illuminated on the right side.', direction: 'waxing', icon: '◑' },
+  { name: 'Waxing Gibbous', illumination: 85, age: 11.1, status: 'Waxing', meaning: 'More than half the disk is bright, growing toward the full Moon.', direction: 'waxing', icon: '◕' },
+  { name: 'Full Moon', illumination: 100, age: 14.8, status: 'Peak illumination', meaning: 'Earth sits between the Sun and Moon, revealing the fully sunlit face.', direction: 'full', icon: '●' },
+  { name: 'Waning Gibbous', illumination: 85, age: 18.5, status: 'Waning', meaning: 'The illuminated face is shrinking after full Moon, beginning on the left.', direction: 'waning', icon: '◕' },
+  { name: 'Third Quarter', illumination: 50, age: 22.1, status: 'Waning', meaning: 'The left half of the visible Moon remains illuminated.', direction: 'waning', icon: '◑' },
+  { name: 'Waning Crescent', illumination: 12, age: 25.8, status: 'Waning', meaning: 'The last slender sliver of sunlight fades on the left before new Moon.', direction: 'waning', icon: '◔' },
+] as const;
+
 const COSMIC_TRACKS: CosmicTrack[] = [
   { id: 'sun', name: "The Sun's Solar Plasma Rumble", source: 'NASA / Solar Dynamics Observatory', distance: '149.6 million km', description: 'Acoustic pressure waves moving through the Sun’s atmosphere, translated into a low, rolling sonification.', captured: 'Scientists measured the Sun’s oscillations with instruments that see changes in its surface. Those frequencies were shifted into the human hearing range so we can experience the hidden motion.', hearing: 'A deep, warm rumble—like distant thunder rolling through a cathedral of light.', accent: 'amber' },
   { id: 'perseus', name: 'The Perseus Black Hole Echo', source: 'Chandra X-ray Observatory', distance: '240 million light-years', description: 'Pressure waves rippling through the hot gas at the center of the Perseus galaxy cluster.', captured: 'Chandra data revealed ripples in X-ray-bright gas around the black hole. The original pressure wave sits 57 octaves below middle C—far below human hearing—so this sonification raises the measured pattern by 57 octaves while preserving its rhythm.', hearing: 'A vast, sub-bass drone that slowly blooms into a dark, resonant chord—the audible shape of a galaxy cluster breathing.', accent: 'fuchsia' },
@@ -372,7 +383,7 @@ export default function AstraNovaApp() {
 
   // Moon Explorer State
   const [moonPhaseIdx, setMoonPhaseIdx] = useState<number>(0);
-  const moonPhases = ['New Moon', 'Waxing Crescent', 'First Quarter', 'Waxing Gibbous', 'Full Moon', 'Waning Gibbous', 'Third Quarter', 'Waning Crescent'];
+
 
   // Cosmic Scale State
   const [scaleStep, setScaleStep] = useState<number>(0);
@@ -1218,36 +1229,41 @@ export default function AstraNovaApp() {
           <div className="space-y-8 font-mono">
             <div className="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
               
-              {/* Moon Phase Visualizer */}
-              <div className="md:col-span-5 flex flex-col items-center justify-center p-6 bg-slate-950 rounded-xl border border-slate-800">
-                <div className="moon-surface h-32 w-32 rounded-full border-2 border-slate-600 relative overflow-hidden flex items-center justify-center shadow-[0_0_36px_rgba(226,232,240,0.18)]">
-                  <div className={`moon-light moon-phase-${moonPhaseIdx}`} aria-label={`${moonPhases[moonPhaseIdx]} illumination`} />
+              {/* Photorealistic lunar phase visualizer */}
+              <div className="md:col-span-5 flex flex-col items-center justify-center p-6 bg-slate-950 rounded-xl border border-slate-800 min-h-[360px]">
+                <div className="relative flex items-center justify-center">
+                  <div className="absolute h-44 w-44 rounded-full bg-amber-100/10 blur-2xl" />
+                  <div
+                    className="moon-realistic relative h-44 w-44 overflow-hidden rounded-full border border-slate-500/80 shadow-[inset_-18px_-12px_28px_rgba(0,0,0,.75),0_0_42px_rgba(226,232,240,.2)] transition-all duration-700"
+                    style={{ '--moon-illumination': `${MOON_PHASES[moonPhaseIdx].illumination}%`, '--moon-direction': MOON_PHASES[moonPhaseIdx].direction } as React.CSSProperties}
+                    role="img"
+                    aria-label={`${MOON_PHASES[moonPhaseIdx].name}, ${MOON_PHASES[moonPhaseIdx].illumination}% illuminated`}
+                  >
+                    <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_28%,rgba(255,255,255,.18),transparent_18%),radial-gradient(circle_at_64%_66%,rgba(15,23,42,.28),transparent_20%),radial-gradient(circle_at_72%_28%,rgba(15,23,42,.2),transparent_11%)]" />
+                    <div className="moon-terminator absolute inset-0 rounded-full transition-transform duration-700" />
+                    <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_38%_38%,transparent_0_3%,rgba(15,23,42,.2)_3.5%_5%,transparent_5.5%),radial-gradient(circle_at_66%_60%,transparent_0_4%,rgba(15,23,42,.2)_4.5%_7%,transparent_7.5%),radial-gradient(circle_at_48%_72%,transparent_0_2%,rgba(15,23,42,.22)_2.5%_4%,transparent_4.5%)] mix-blend-multiply" />
+                  </div>
                 </div>
-                <h3 className="text-base font-bold text-amber-300 mt-4">{moonPhases[moonPhaseIdx]}</h3>
-                <p className="text-[11px] text-slate-400 mt-1">Phase {moonPhaseIdx + 1} of 8</p>
+                <h3 className="text-base font-bold text-amber-300 mt-5">{MOON_PHASES[moonPhaseIdx].name}</h3>
+                <p className="text-[11px] text-slate-400 mt-1">Phase {moonPhaseIdx + 1} of 8 · Day {MOON_PHASES[moonPhaseIdx].age} of 29.5</p>
+                <div className="mt-4 flex gap-3 text-[10px] uppercase tracking-widest"><span className="text-cyan-300">{MOON_PHASES[moonPhaseIdx].illumination}% lit</span><span className="text-violet-300">{MOON_PHASES[moonPhaseIdx].status}</span></div>
               </div>
 
-              {/* Interactive Phase Buttons & Facts */}
+              {/* Interactive phase timeline and facts */}
               <div className="md:col-span-7 space-y-4">
-                <h2 className="text-lg font-bold text-slate-100 uppercase">🌙 MOON EXPLORER & PHASES</h2>
-                <p className="text-xs text-slate-300 font-sans leading-relaxed">
-                  The Moon does not produce its own light—it reflects sunlight. As the Moon orbits Earth every 27.3 days, the angle of sunlight changing relative to Earth creates the 8 lunar phases.
-                </p>
-
+                <h2 className="text-lg font-bold text-slate-100 uppercase">Moon Explorer & Phases</h2>
+                <p className="text-xs text-slate-300 font-sans leading-relaxed">The Moon reflects sunlight; its changing geometry creates this eight-step cycle. Select any phase to animate the spherical terminator across a detailed lunar surface.</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
-                  {moonPhases.map((phase, idx) => (
-                    <button
-                      key={phase}
-                      onClick={() => setMoonPhaseIdx(idx)}
-                      className={`p-2 rounded-lg text-[11px] font-bold border text-center transition-all ${
-                        moonPhaseIdx === idx
-                          ? 'bg-amber-400 text-black border-amber-300'
-                          : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-700'
-                      }`}
-                    >
-                      {phase}
+                  {MOON_PHASES.map((phase, idx) => (
+                    <button key={phase.name} onClick={() => setMoonPhaseIdx(idx)} aria-pressed={moonPhaseIdx === idx} className={`group p-2.5 rounded-lg text-[10px] font-bold border text-center transition-all ${moonPhaseIdx === idx ? 'bg-amber-400 text-black border-amber-300 shadow-[0_0_18px_rgba(251,191,36,.25)]' : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-cyan-500/60 hover:text-slate-200'}`}>
+                      <span className="block text-lg leading-none mb-1">{phase.icon}</span>{phase.name}
                     </button>
                   ))}
+                </div>
+                <div className="rounded-xl border border-cyan-500/20 bg-cyan-950/10 p-4 space-y-2">
+                  <div className="flex items-center justify-between"><span className="text-[10px] uppercase tracking-widest text-cyan-300">Lunar intelligence</span><span className="text-xs font-bold text-white">{MOON_PHASES[moonPhaseIdx].illumination}.0%</span></div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-amber-300 transition-all duration-700" style={{ width: `${MOON_PHASES[moonPhaseIdx].illumination}%` }} /></div>
+                  <p className="font-sans text-xs leading-relaxed text-slate-300">{MOON_PHASES[moonPhaseIdx].meaning}</p>
                 </div>
               </div>
 

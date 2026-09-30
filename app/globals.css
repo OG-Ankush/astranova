@@ -87,8 +87,16 @@ main > *:not(.cyber-space) { position: relative; z-index: 1; }
 @layer utilities { .font-mono { font-family: 'Geist Mono', monospace; } }
 
 @keyframes pulse { 50% { opacity: .5; } }
-.moon-surface { background-color: #737a86; background-image: radial-gradient(circle at 24% 28%, rgba(255,255,255,.18) 0 3px, transparent 4px), radial-gradient(circle at 68% 23%, rgba(15,23,42,.24) 0 5px, transparent 6px), radial-gradient(circle at 42% 72%, rgba(15,23,42,.2) 0 7px, transparent 8px), radial-gradient(circle at 78% 70%, rgba(255,255,255,.14) 0 3px, transparent 4px), linear-gradient(145deg, #aeb5bf, #505762); }
-.moon-light { position: absolute; inset: -3px; border-radius: 999px; background: #f1f5f9; mix-blend-mode: screen; box-shadow: inset 0 0 16px rgba(255,255,255,.35); }
-.moon-phase-0 { opacity: 0; }.moon-phase-1 { clip-path: ellipse(25% 50% at 75% 50%); }.moon-phase-2 { clip-path: inset(0 0 0 50%); }.moon-phase-3 { clip-path: ellipse(75% 50% at 75% 50%); }.moon-phase-4 { opacity: 1; }.moon-phase-5 { clip-path: ellipse(75% 50% at 25% 50%); }.moon-phase-6 { clip-path: inset(0 50% 0 0); }.moon-phase-7 { clip-path: ellipse(25% 50% at 25% 50%); }
+  .moon-realistic { background-color: #8b929b; background-image: radial-gradient(circle at 24% 28%, rgba(255,255,255,.24) 0 4px, transparent 5px), radial-gradient(circle at 68% 23%, rgba(15,23,42,.3) 0 8px, transparent 9px), radial-gradient(circle at 42% 72%, rgba(15,23,42,.28) 0 11px, transparent 12px), radial-gradient(circle at 78% 70%, rgba(255,255,255,.16) 0 5px, transparent 6px), radial-gradient(circle at 53% 43%, rgba(28,37,49,.25) 0 14px, transparent 15px), linear-gradient(145deg, #c1c7cd 0%, #747c86 48%, #3f4650 100%); }
+  .moon-terminator { background: #030712; mix-blend-mode: multiply; opacity: 1; box-shadow: inset 0 0 20px rgba(0,0,0,.5); transform-origin: center; }
+  .moon-terminator { clip-path: ellipse(100% 50% at 0% 50%); }
+  .moon-realistic[style*="--moon-illumination: 0%"] .moon-terminator { clip-path: circle(100% at 0% 50%); }
+  .moon-realistic[style*="--moon-illumination: 12%"] .moon-terminator { clip-path: ellipse(88% 50% at 0% 50%); }
+  .moon-realistic[style*="--moon-illumination: 50%"] .moon-terminator { clip-path: inset(0 50% 0 0); }
+  .moon-realistic[style*="--moon-illumination: 85%"] .moon-terminator { clip-path: ellipse(22% 50% at 0% 50%); }
+  .moon-realistic[style*="--moon-illumination: 100%"] .moon-terminator { opacity: 0; }
+  .moon-realistic[style*="--moon-direction: waning"] .moon-terminator { transform: scaleX(-1); }
+  .moon-realistic[style*="--moon-direction: full"] .moon-terminator { opacity: 0; }
+
 @keyframes orbitSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 .animate-pulse { animation: pulse 2s cubic-bezier(.4,0,.6,1) infinite; }
