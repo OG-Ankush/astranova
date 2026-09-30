@@ -453,35 +453,113 @@ export default function AstraNovaApp() {
   }, [isAudioPlaying]);
 
   const stopCosmicAudio = () => {
-    audioNodesRef.current.forEach((node) => { try { node.disconnect(); } catch {} });
+    audioNodesRef.current.forEach((node) => {
+      try {
+        if (node instanceof OscillatorNode || node instanceof AudioBufferSourceNode) node.stop();
+      } catch {}
+      try { node.disconnect(); } catch {}
+    });
     audioNodesRef.current = [];
-    if (masterGainRef.current) masterGainRef.current.gain.cancelScheduledValues(0);
+    try { masterGainRef.current?.disconnect(); } catch {}
+    try { analyserRef.current?.disconnect(); } catch {}
+    masterGainRef.current = null;
+    analyserRef.current = null;
     setIsAudioPlaying(false);
   };
 
   const createCosmicSound = (track: CosmicTrack, context: AudioContext, output: GainNode) => {
     const nodes: AudioNode[] = [];
-    const connect = (node: AudioNode) => { node.connect(output); nodes.push(node); return node; };
+    const keep = <T extends AudioNode>(node: T) => { nodes.push(node); return node; };
     const oscillator = (type: OscillatorType, frequency: number, gainAmount: number, detune = 0) => {
-      const osc = connect(context.createOscillator()) as OscillatorNode;
-      const gain = connect(context.createGain()) as GainNode;
-      osc.type = type; osc.frequency.value = frequency; osc.detune.value = detune; gain.gain.value = gainAmount;
-      osc.connect(gain); osc.start(); return osc;
+      const osc = keep(context.createOscillator());
+      const gain = keep(context.createGain());
+      osc.type = type;
+      osc.frequency.value = frequency;
+      osc.detune.value = detune;
+      gain.gain.value = gainAmount;
+      osc.connect(gain).connect(output);
+      osc.start();
+      return { osc, gain };
     };
-    const noise = (filterType: BiquadFilterType, frequency: number, gainAmount: number) => {
+    const filterNoise = (filterType: BiquadFilterType, frequency: number, gainAmount: number, brown = false) => {
       const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
-      const values = buffer.getChannelData(0); let brown = 0;
-      for (let index = 0; index < values.length; index += 1) { brown = (brown + (Math.random() * 2 - 1) * 0.08) / 1.02; values[index] = brown * 3.5; }
-      const source = connect(context.createBufferSource()) as AudioBufferSourceNode; source.buffer = buffer; source.loop = true;
-      const filter = context.createBiquadFilter(); filter.type = filterType; filter.frequency.value = frequency;
-      const gain = context.createGain(); gain.gain.value = gainAmount; source.connect(filter); filter.connect(gain); gain.connect(output); nodes.push(filter, gain); source.start(); return { source, filter };
+      const values = buffer.getChannelData(0);
+      let last = 0;
+      for (let index = 0; index < values.length; index += 1) {
+        const white = Math.random() * 2 - 1;
+        last = brown ? (last + white * 0.08) / 1.02 : white;
+        values[index] = last * (brown ? 3.5 : 0.7);
+      }
+      const source = keep(context.createBufferSource());
+      const filter = keep(context.createBiquadFilter());
+      const gain = keep(context.createGain());
+      source.buffer = buffer;
+      source.loop = true;
+      filter.type = filterType;
+      filter.frequency.value = frequency;
+      gain.gain.value = gainAmount;
+      source.connect(filter).connect(gain).connect(output);
+      source.start();
+      return { source, filter, gain };
     };
-    if (track.id === 'sun') { oscillator('sine', 48, 0.3); noise('lowpass', 180, 0.45); }
-    if (track.id === 'perseus') { const drone = oscillator('sine', 32, 0.34); const lfo = oscillator('sine', 0.18, 0.18); lfo.connect(drone.frequency); }
-    if (track.id === 'saturn') { const whistle = oscillator('sine', 420, 0.16); const lfo = oscillator('sine', 0.12, 900); lfo.connect(whistle.frequency); }
-    if (track.id === 'pulsar') { const beat = oscillator('square', 110, 0.12); const pulse = context.createGain(); pulse.gain.value = 0; beat.disconnect(); beat.connect(pulse); pulse.connect(output); nodes.push(pulse); const pulseLoop = () => { if (!audioNodesRef.current.includes(pulse)) return; const now = context.currentTime; pulse.gain.setValueAtTime(0, now); pulse.gain.linearRampToValueAtTime(0.55, now + 0.025); pulse.gain.exponentialRampToValueAtTime(0.001, now + 0.16); window.setTimeout(pulseLoop, 667); }; pulseLoop(); }
-    if (track.id === 'earth') { const whistler = noise('bandpass', 700, 0.2); const lfo = oscillator('sine', 0.25, 900); lfo.connect(whistler.filter.frequency); }
-    if (track.id === 'jupiter') { oscillator('sawtooth', 74, 0.12); oscillator('triangle', 148, 0.1, 7); noise('bandpass', 900, 0.16); }
+    const lfo = (frequency: number, amount: number, target: AudioParam, type: OscillatorType = 'sine') => {
+      const modulator = keep(context.createOscillator());
+      const depth = keep(context.createGain());
+      modulator.type = type;
+      modulator.frequency.value = frequency;
+      depth.gain.value = amount;
+      modulator.connect(depth).connect(target);
+      modulator.start();
+      return modulator;
+    };
+
+    if (track.id === 'sun') {
+      const rumble = oscillator('sine', 35, 0.28);
+      lfo(0.2, 7, rumble.osc.frequency);
+      filterNoise('lowpass', 180, 0.42, true);
+    } else if (track.id === 'perseus') {
+      const drone = oscillator('sine', 28, 0.32);
+      const resonance = keep(context.createBiquadFilter());
+      resonance.type = 'bandpass'; resonance.frequency.value = 90; resonance.Q.value = 18;
+      drone.gain.disconnect(); drone.gain.connect(resonance).connect(output);
+      lfo(0.16, 12, drone.osc.frequency);
+      lfo(0.09, 55, resonance.frequency);
+    } else if (track.id === 'saturn') {
+      const whistle = oscillator('sine', 900, 0.14);
+      whistle.osc.frequency.setValueAtTime(900, context.currentTime);
+      whistle.osc.frequency.exponentialRampToValueAtTime(2200, context.currentTime + 7);
+      lfo(0.12, 180, whistle.osc.frequency);
+    } else if (track.id === 'pulsar') {
+      const click = keep(context.createOscillator());
+      const pulseGain = keep(context.createGain());
+      const punchFilter = keep(context.createBiquadFilter());
+      punchFilter.type = 'lowpass'; punchFilter.frequency.value = 120; punchFilter.Q.value = 3;
+      click.type = 'square'; click.frequency.value = 110; pulseGain.gain.value = 0;
+      click.connect(pulseGain).connect(punchFilter).connect(output); click.start();
+      const pulseLoop = () => {
+        if (!audioNodesRef.current.includes(pulseGain)) return;
+        const now = context.currentTime;
+        pulseGain.gain.cancelScheduledValues(now);
+        pulseGain.gain.setValueAtTime(0.001, now);
+        pulseGain.gain.linearRampToValueAtTime(0.5, now + 0.012);
+        pulseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        window.setTimeout(pulseLoop, 667);
+      };
+      pulseLoop();
+    } else if (track.id === 'earth') {
+      const whistler = filterNoise('bandpass', 3000, 0.2, false);
+      whistler.filter.frequency.setValueAtTime(3000, context.currentTime);
+      whistler.filter.frequency.exponentialRampToValueAtTime(400, context.currentTime + 1.2);
+      lfo(0.7, 700, whistler.filter.frequency, 'triangle');
+    } else if (track.id === 'jupiter') {
+      const left = oscillator('sawtooth', 115, 0.13, -7);
+      const right = oscillator('sawtooth', 119, 0.13, 7);
+      const sweep = keep(context.createBiquadFilter());
+      sweep.type = 'bandpass'; sweep.frequency.value = 400; sweep.Q.value = 5;
+      left.gain.disconnect(); right.gain.disconnect();
+      left.gain.connect(sweep); right.gain.connect(sweep); sweep.connect(output);
+      lfo(0.11, 700, sweep.frequency, 'triangle');
+    }
     return nodes;
   };
 
@@ -559,7 +637,7 @@ export default function AstraNovaApp() {
               activeTab === 'ai' ? 'bg-fuchsia-500 text-black font-bold' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            AI Core
+            COSMOS SOUNDS
           </button>
           <button
             onClick={() => setActiveTab('blackhole')}
@@ -682,7 +760,7 @@ export default function AstraNovaApp() {
                   className="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-bold px-6 py-3 rounded-xl transition-all flex items-center gap-2"
                 >
                   <Brain className="h-4 w-4 text-fuchsia-400" />
-                  <span>ASK NOVA AI</span>
+                  <span>HEAR THE COSMOS</span>
                 </button>
               </div>
             </div>
@@ -727,10 +805,10 @@ export default function AstraNovaApp() {
                   <Brain className="h-5 w-5" />
                 </div>
                 <h3 className="text-base font-bold text-slate-100 group-hover:text-fuchsia-400 transition-colors">
-                  AstraNOVA AI Core
+                  AstraNOVA COSMOS SOUNDS
                 </h3>
                 <p className="text-xs text-slate-400 mt-2 font-sans leading-relaxed">
-                  Friendly cosmic Q&A assistant offering both Simple and Detailed explanation modes.
+                  Listen to NASA sonifications and feel the hidden frequencies of planets, stars, and deep space.
                 </p>
               </div>
             </div>
