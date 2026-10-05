@@ -83,7 +83,7 @@ const PLANETS_DATA: Record<string, Planet> = {
     mass: '333,000 Earths',
     dayLength: '27 Earth days (at equator)',
     yearLength: '230 million Earth years (around Galaxy)',
-    moons: '0 (Has 8 planets orbiting it)',
+    moons: '8',
     avgTemp: '5,500°C Surface / 15,000,000°C Core',
     atmosphere: 'Hydrogen & Helium plasma',
     about: 'The Sun is a giant ball of glowing hot gas. Its enormous gravity holds the entire Solar System together, keeping everything from the largest planets to tiny specks of space debris in steady orbit.',
@@ -344,26 +344,15 @@ interface CosmicTrack {
 }
 
 const MOON_PHASES = [
-  { name: 'New Moon', illumination: 0, age: 0, status: 'New Cycle Begins', meaning: 'The Moon is between Earth and the Sun; its sunlit side faces away from Earth.', observingTime: 'Not visible; rises and sets with the Sun.', surfaceFeature: 'Earthshine can faintly illuminate the dark lunar disk.', source: 'NASA / Solar Dynamics Observatory', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/8/86/New_moon_2011-05-03.jpg', direction: 'dark', icon: '●' },
-  { name: 'Waxing Crescent', illumination: 12, age: 3.7, status: 'Waxing (Growing)', meaning: 'A silver sliver appears on the right edge as the Moon moves east from the Sun.', observingTime: 'Just after sunset, low in the western sky.', surfaceFeature: 'Mare Crisium becomes visible near the eastern limb.', source: 'NASA / Astronomical Observatory', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/c/c0/Waxing_crescent_moon_2013-03-14.jpg', direction: 'waxing', icon: '◔' },
-  { name: 'First Quarter', illumination: 50, age: 7.4, status: 'Waxing (Growing)', meaning: 'The right half of the visible lunar disk is illuminated.', observingTime: 'Afternoon through midnight.', surfaceFeature: 'The terminator gives high contrast to Mare Tranquillitatis and Mare Serenitatis.', source: 'NASA / LRO / Wikimedia Commons', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/6/6a/First_Quarter_Moon.jpg', direction: 'waxing', icon: '◑' },
-  { name: 'Waxing Gibbous', illumination: 85, age: 11.1, status: 'Waxing (Growing)', meaning: 'More than half of the Moon is illuminated and growing toward full.', observingTime: 'Late afternoon until the hours before sunrise.', surfaceFeature: 'Copernicus Crater and Mare Imbrium stand out vividly.', source: 'NASA / Astronomical Observatory', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/1/14/Waxing_gibbous_moon_2012-04-02.jpg', direction: 'waxing', icon: '◕' },
-  { name: 'Full Moon', illumination: 100, age: 14.8, status: 'Peak Illumination', meaning: 'Earth sits between the Sun and Moon, revealing the fully sunlit near side.', observingTime: 'Sunset to sunrise, all night long.', surfaceFeature: "Tycho Crater's ray system stretches thousands of kilometers across the surface.", source: 'NASA / LRO / Wikimedia Commons', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/e/e1/FullMoon2010.jpg', direction: 'full', icon: '●' },
-  { name: 'Waning Gibbous', illumination: 85, age: 18.5, status: 'Waning (Shrinking)', meaning: 'Sunlight begins retreating from the right edge after full Moon.', observingTime: 'Late evening through the morning.', surfaceFeature: 'Oceanus Procellarum is clearly visible on the lit side.', source: 'NASA / Astronomical Observatory', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/1/11/Waning_gibbous_moon_2012-04-09.jpg', direction: 'waning', icon: '◕' },
-  { name: 'Third Quarter', illumination: 50, age: 22.1, status: 'Waning (Shrinking)', meaning: 'The left half of the visible Moon remains illuminated.', observingTime: 'Midnight until late morning.', surfaceFeature: 'Kepler Crater and Grimaldi Basin cast long shadows along the terminator.', source: 'NASA / LRO / Wikimedia Commons', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/8/8d/Last_Quarter_Moon.jpg', direction: 'waning', icon: '◑' },
-  { name: 'Waning Crescent', illumination: 12, age: 25.8, status: 'Waning (Shrinking)', meaning: 'The last slender sliver fades on the left before new Moon.', observingTime: 'Predawn, low in the eastern sky before sunrise.', surfaceFeature: 'Gassendi Crater and western maria appear in delicate light.', source: 'NASA / Astronomical Observatory', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/f/f3/Waning_crescent_moon_2012-04-18.jpg', direction: 'waning', icon: '◔' },
-  ] as const;
-
-  const MOON_VISUAL_BREAKDOWNS: Record<string, string> = {
-    'New Moon': 'The photographed disk is almost entirely unlit: a near-black circular silhouette with only a delicate edge of earthshine. There is no visible terminator because the sunlit hemisphere faces away from Earth, so maria and craters remain hidden in shadow.',
-    'Waxing Crescent': 'A narrow, right-hand silver arc traces the lunar limb. Its inner terminator is a smooth concave curve; low-angle sunlight makes the rim and Mare Crisium stand out while the broad left hemisphere falls into deep shadow.',
-    'First Quarter': 'Exactly half the disk is illuminated on the right. The nearly vertical terminator creates the strongest relief: crater rims cast long black shadows and the maria appear as darker basalt plains beside the bright highlands.',
-    'Waxing Gibbous': 'The light bulges across most of the disk from the right, leaving a curved shadow bite on the left edge. The oblique terminator increases crater contrast, especially around Copernicus and the Mare Imbrium basin.',
-    'Full Moon': 'The visible hemisphere is lit almost face-on, producing a round disk with soft, low shadow contrast. Dark maria form broad geometric patches, while Tycho’s bright rays spread outward across the southern highlands.',
-    'Waning Gibbous': 'Most of the disk remains bright, but the shadow advances as a convex curve from the right. Oceanus Procellarum and surrounding maria read as dark plains against the shrinking sunlit western surface.',
-    'Third Quarter': 'The left half is illuminated and the right half is in darkness. A straight, high-contrast terminator exposes deep crater walls and long shadows around Kepler and Grimaldi under grazing sunlight.',
-    'Waning Crescent': 'Only a slim crescent remains along the left limb. The terminator curves inward toward the right, leaving nearly the entire sphere dark; isolated crater rims and western maria catch the last predawn light.',
-  };
+  { id: 'new-moon', name: 'New Moon', illumination: '0%', lunarAge: 'Day 0.0 of 29.5', age: 0, status: 'New Cycle Begins', meaning: 'The Moon is between Earth and the Sun; its sunlit side faces away from Earth.', photoVisualDescription: 'The photograph displays a completely dark circular silhouette set against deep space. Because the lit side faces entirely away from Earth, no direct sunlight is visible, though a soft, subtle rim outline from faint earthshine defines the lunar disc against the background.', observingTime: 'Not visible (rises and sets with the Sun)', surfaceFeature: 'Faint Earthshine halo outlining the dark disc.', source: 'NASA / Solar Dynamics Observatory', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/8/86/New_moon_2011-05-03.jpg', direction: 'dark', icon: '●' },
+  { id: 'waxing-crescent', name: 'Waxing Crescent', illumination: '12%', lunarAge: 'Day 3.7 of 29.5', age: 3.7, status: 'Waxing (Growing)', meaning: 'A silver sliver appears on the right edge as the Moon moves east from the Sun.', photoVisualDescription: 'The image highlights a razor-thin, brilliant silver crescent along the right-hand edge of the Moon. The terminator forms a smooth concave arc curving toward the left, while Mare Crisium catches early sunlight near the eastern limb.', observingTime: 'Just after sunset low in the western horizon', surfaceFeature: 'Mare Crisium (Sea of Crises) catching early sunlight.', source: 'NASA / Astronomical Observatory', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/c/c0/Waxing_crescent_moon_2013-03-14.jpg', direction: 'waxing', icon: '◔' },
+  { id: 'first-quarter', name: 'First Quarter', illumination: '50%', lunarAge: 'Day 7.4 of 29.5', age: 7.4, status: 'Waxing (Growing)', meaning: 'The right half of the visible lunar disk is illuminated.', photoVisualDescription: 'The photograph shows a striking half-Moon bisected cleanly down the center. The right half glows in direct sunlight, split from the dark left half by a sharp vertical terminator that reveals high-contrast crater shadows along Mare Tranquillitatis.', observingTime: 'Afternoon through midnight, high in the southern sky at sunset', surfaceFeature: 'Mare Tranquillitatis and Mare Serenitatis along the terminator.', source: 'NASA / LRO / Wikimedia Commons', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/6/6a/First_Quarter_Moon.jpg', direction: 'waxing', icon: '◑' },
+  { id: 'waxing-gibbous', name: 'Waxing Gibbous', illumination: '85%', lunarAge: 'Day 11.1 of 29.5', age: 11.1, status: 'Waxing (Growing)', meaning: 'More than half of the Moon is illuminated and growing toward full.', photoVisualDescription: 'The photo presents a swollen shape where 85% of the right surface is lit. The shadow on the left edge forms a convex curve, while Copernicus Crater stands out near the light-shadow boundary.', observingTime: 'Late afternoon until early hours before sunrise', surfaceFeature: 'Copernicus Crater and Mare Imbrium (Sea of Rains).', source: 'NASA / Astronomical Observatory', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/1/14/Waxing_gibbous_moon_2012-04-02.jpg', direction: 'waxing', icon: '◕' },
+  { id: 'full-moon', name: 'Full Moon', illumination: '100%', lunarAge: 'Day 14.8 of 29.5', age: 14.8, status: 'Peak Illumination', meaning: 'Earth sits between the Sun and Moon, revealing the fully sunlit near side.', photoVisualDescription: 'A brilliant, fully illuminated circular disk faces Earth. Dark basaltic maria create the familiar pattern, contrasted by bright southern highlands where Tycho Crater sends white rays across the surface.', observingTime: 'Sunset to sunrise (all night long)', surfaceFeature: "Tycho Crater's extensive white ray system and all major maria.", source: 'NASA / LRO / Wikimedia Commons', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/e/e1/FullMoon2010.jpg', direction: 'full', icon: '●' },
+  { id: 'waning-gibbous', name: 'Waning Gibbous', illumination: '85%', lunarAge: 'Day 18.5 of 29.5', age: 18.5, status: 'Waning (Shrinking)', meaning: 'Sunlight begins retreating from the right edge after full Moon.', photoVisualDescription: 'The lit portion retreats toward the left side. Sunlight covers 85% of the western surface while a convex shadow edge creeps in along the right, revealing contrast across Oceanus Procellarum.', observingTime: 'Late evening through early morning after sunrise', surfaceFeature: 'Oceanus Procellarum (Ocean of Storms) on the lit western face.', source: 'NASA / Astronomical Observatory', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/1/11/Waning_gibbous_moon_2012-04-09.jpg', direction: 'waning', icon: '◕' },
+  { id: 'third-quarter', name: 'Third Quarter', illumination: '50%', lunarAge: 'Day 22.1 of 29.5', age: 22.1, status: 'Waning (Shrinking)', meaning: 'The left half of the visible Moon remains illuminated.', photoVisualDescription: 'The photograph displays an exact half-Moon split down the middle: the left half is illuminated while the right half is in shadow, casting dramatic long shadows inside Kepler Crater.', observingTime: 'Midnight until late morning', surfaceFeature: 'Kepler Crater and Grimaldi Basin catching low-angle sunlight.', source: 'NASA / LRO / Wikimedia Commons', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/8/8d/Last_Quarter_Moon.jpg', direction: 'waning', icon: '◑' },
+  { id: 'waning-crescent', name: 'Waning Crescent', illumination: '12%', lunarAge: 'Day 25.8 of 29.5', age: 25.8, status: 'Waning (Shrinking)', meaning: 'The last slender sliver fades on the left before new Moon.', photoVisualDescription: 'A delicate sliver of light forms along the left limb. The concave shadow border curves rightward, leaving almost the entire lunar sphere in shadow before dawn.', observingTime: 'Predawn hours low in the eastern sky right before sunrise', surfaceFeature: 'Gassendi Crater and western lunar maria rimmed in delicate sunlight.', source: 'NASA / Astronomical Observatory', imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/f/f3/Waning_crescent_moon_2012-04-18.jpg', direction: 'waning', icon: '◔' },
+] as const;
   
   const COSMIC_TRACKS: CosmicTrack[] = [
   { id: 'sun', name: "The Sun's Solar Plasma Rumble", source: 'NASA / Solar Dynamics Observatory', distance: '149.6 million km', description: 'Acoustic pressure waves moving through the Sun’s atmosphere, translated into a low, rolling sonification.', captured: 'Scientists measured the Sun’s oscillations with instruments that see changes in its surface. Those frequencies were shifted into the human hearing range so we can experience the hidden motion.', hearing: 'A deep, warm rumble—like distant thunder rolling through a cathedral of light.', accent: 'amber' },
@@ -876,10 +865,7 @@ export default function AstraNovaApp() {
                   <Scale className="h-5 w-5 text-emerald-400" />
                   <h2 className="text-base font-bold text-slate-100 uppercase">ASTRONOMY CALCULATORS</h2>
                 </div>
-                <button onClick={() => setActiveTab('calculators')} className="text-xs text-cyan-400 hover:underline flex items-center gap-1">
-                  <span>Open Full Calculators</span>
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
+
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 font-mono text-xs">
@@ -1098,7 +1084,7 @@ export default function AstraNovaApp() {
 
                   <div className="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
                     <span className="text-slate-500 text-[10px] flex items-center gap-1 mb-0.5">
-                      <Moon className="h-3 w-3 text-cyan-400" /> MOONS
+                      <CircleDot className="h-3 w-3 text-cyan-400" /> {selectedPlanet.id === 'sun' ? 'PLANETS ORBITS' : 'MOONS'}
                     </span>
                     <p className="font-bold text-slate-200">{selectedPlanet.moons}</p>
                   </div>
@@ -1245,15 +1231,15 @@ export default function AstraNovaApp() {
               <div className="md:col-span-5 flex flex-col items-center justify-center p-6 bg-slate-950 rounded-xl border border-slate-800 min-h-[360px]">
                 <div className="relative flex items-center justify-center">
                   <div className="absolute h-44 w-44 rounded-full bg-amber-100/10 blur-2xl" />
-                  <div key={MOON_PHASES[moonPhaseIdx].name} className="moon-phase-enter relative h-44 w-44 overflow-hidden rounded-full border border-slate-500/80 bg-slate-900 shadow-[0_0_42px_rgba(226,232,240,.2)] transition-all duration-700" role="img" aria-label={`${MOON_PHASES[moonPhaseIdx].name}, ${MOON_PHASES[moonPhaseIdx].illumination}% illuminated`}>
+                  <div key={MOON_PHASES[moonPhaseIdx].name} className="moon-phase-enter relative h-44 w-44 overflow-hidden rounded-full border border-slate-500/80 bg-slate-900 shadow-[0_0_42px_rgba(226,232,240,.2)] transition-all duration-700" role="img" aria-label={`${MOON_PHASES[moonPhaseIdx].name}, ${MOON_PHASES[moonPhaseIdx].illumination} illuminated`}>
                     <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_34%_28%,rgba(255,255,255,.92),rgba(148,163,184,.95)_42%,rgba(30,41,59,1)_100%)]" aria-hidden="true" />
-                    <div className={`absolute inset-0 rounded-full bg-[radial-gradient(circle_at_38%_34%,rgba(15,23,42,.98),rgba(2,6,23,.98)_72%)] transition-transform duration-700 ease-out ${MOON_PHASES[moonPhaseIdx].direction === 'waxing' ? (MOON_PHASES[moonPhaseIdx].illumination < 50 ? '-translate-x-[28%]' : '-translate-x-[12%]') : MOON_PHASES[moonPhaseIdx].direction === 'waning' ? (MOON_PHASES[moonPhaseIdx].illumination < 50 ? 'translate-x-[28%]' : 'translate-x-[12%]') : MOON_PHASES[moonPhaseIdx].direction === 'full' ? 'translate-x-[120%]' : 'translate-x-0'} ${MOON_PHASES[moonPhaseIdx].direction === 'waxing' && MOON_PHASES[moonPhaseIdx].illumination === 50 ? 'scale-x-[0.02] translate-x-[49%]' : ''} ${MOON_PHASES[moonPhaseIdx].direction === 'waning' && MOON_PHASES[moonPhaseIdx].illumination === 50 ? 'scale-x-[0.02] -translate-x-[49%]' : ''}`} aria-hidden="true" />
+                    <div className={`absolute inset-0 rounded-full bg-[radial-gradient(circle_at_38%_34%,rgba(15,23,42,.98),rgba(2,6,23,.98)_72%)] transition-transform duration-700 ease-out ${MOON_PHASES[moonPhaseIdx].direction === 'waxing' ? (Number.parseFloat(MOON_PHASES[moonPhaseIdx].illumination) < 50 ? '-translate-x-[28%]' : '-translate-x-[12%]') : MOON_PHASES[moonPhaseIdx].direction === 'waning' ? (Number.parseFloat(MOON_PHASES[moonPhaseIdx].illumination) < 50 ? 'translate-x-[28%]' : 'translate-x-[12%]') : MOON_PHASES[moonPhaseIdx].direction === 'full' ? 'translate-x-[120%]' : 'translate-x-0'} ${MOON_PHASES[moonPhaseIdx].direction === 'waxing' && Number.parseFloat(MOON_PHASES[moonPhaseIdx].illumination) === 50 ? 'scale-x-[0.02] translate-x-[49%]' : ''} ${MOON_PHASES[moonPhaseIdx].direction === 'waning' && Number.parseFloat(MOON_PHASES[moonPhaseIdx].illumination) === 50 ? 'scale-x-[0.02] -translate-x-[49%]' : ''}`} aria-hidden="true" />
                     <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_24%,rgba(255,255,255,.22),transparent_22%),radial-gradient(circle_at_68%_72%,rgba(15,23,42,.42),transparent_24%)]" aria-hidden="true" />
                   </div>
                 </div>
                 <h3 className="text-base font-bold text-amber-300 mt-5">{MOON_PHASES[moonPhaseIdx].name}</h3>
-                <p className="text-[11px] text-slate-400 mt-1">Phase {moonPhaseIdx + 1} of 8 · Day {MOON_PHASES[moonPhaseIdx].age} of 29.5</p>
-                <div className="mt-4 flex gap-3 text-[10px] uppercase tracking-widest"><span className="text-cyan-300">{MOON_PHASES[moonPhaseIdx].illumination}% lit</span><span className="text-violet-300">{MOON_PHASES[moonPhaseIdx].status}</span></div>
+                <p className="text-[11px] text-slate-400 mt-1">Phase {moonPhaseIdx + 1} of 8 · {MOON_PHASES[moonPhaseIdx].lunarAge}</p>
+                <div className="mt-4 flex gap-3 text-[10px] uppercase tracking-widest"><span className="text-cyan-300">{MOON_PHASES[moonPhaseIdx].illumination} lit</span><span className="text-violet-300">{MOON_PHASES[moonPhaseIdx].status}</span></div>
               </div>
 
               {/* Interactive phase timeline and facts */}
@@ -1268,8 +1254,8 @@ export default function AstraNovaApp() {
                   ))}
                 </div>
                 <div className="rounded-xl border border-cyan-500/20 bg-cyan-950/10 p-4 space-y-2">
-                  <div className="flex items-center justify-between"><span className="text-[10px] uppercase tracking-widest text-cyan-300">Lunar intelligence</span><span className="text-xs font-bold text-white">{MOON_PHASES[moonPhaseIdx].illumination}.0%</span></div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-amber-300 transition-all duration-700" style={{ width: `${MOON_PHASES[moonPhaseIdx].illumination}%` }} /></div>
+                  <div className="flex items-center justify-between"><span className="text-[10px] uppercase tracking-widest text-cyan-300">Lunar intelligence</span><span className="text-xs font-bold text-white">{MOON_PHASES[moonPhaseIdx].illumination}</span></div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-amber-300 transition-all duration-700" style={{ width: MOON_PHASES[moonPhaseIdx].illumination }} /></div>
                   <p className="font-sans text-xs leading-relaxed text-slate-300">{MOON_PHASES[moonPhaseIdx].meaning}</p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2 text-[11px]">
@@ -1278,10 +1264,10 @@ export default function AstraNovaApp() {
                 </div>
                 <div key={MOON_PHASES[moonPhaseIdx].name} className="moon-phase-enter rounded-xl border border-violet-400/20 bg-gradient-to-br from-violet-950/25 via-slate-950/70 to-cyan-950/20 p-4 shadow-[0_0_28px_rgba(124,58,237,.08)]">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-[10px] uppercase tracking-[0.2em] text-violet-300">What the photograph shows</span>
+                    <span className="text-[10px] uppercase tracking-[0.2em] text-violet-300">Visual Photo Breakdown</span>
                     <span className="rounded-full border border-cyan-400/25 bg-cyan-400/5 px-2 py-1 text-[9px] uppercase tracking-widest text-cyan-200">Visual breakdown</span>
                   </div>
-                  <p className="mt-2 font-sans text-xs leading-relaxed text-slate-200">{MOON_VISUAL_BREAKDOWNS[MOON_PHASES[moonPhaseIdx].name]}</p>
+                  <p className="mt-2 font-sans text-xs leading-relaxed text-slate-200">{MOON_PHASES[moonPhaseIdx].photoVisualDescription}</p>
                 </div>
                 <p className="text-[10px] uppercase tracking-widest text-slate-500">Source: <span className="text-slate-300 normal-case tracking-normal">{MOON_PHASES[moonPhaseIdx].source}</span></p>
               </div>
