@@ -1234,15 +1234,25 @@ export default function AstraNovaApp() {
               {/* Photorealistic lunar phase visualizer */}
               <div className="md:col-span-5 flex flex-col items-center justify-center p-6 bg-slate-950 rounded-xl border border-slate-800 min-h-[360px]">
                   <div className="relative flex items-center justify-center">
-                    <div className="absolute h-52 w-52 rounded-full bg-cyan-400/10 blur-3xl" />
+                    <motion.div
+                      aria-hidden="true"
+                      className="absolute rounded-full bg-[radial-gradient(circle,rgba(103,232,249,.5),rgba(168,85,247,.22)_42%,transparent_72%)] blur-3xl"
+                      animate={{
+                        opacity: Number.parseFloat(MOON_PHASES[moonPhaseIdx].illumination) / 100,
+                        width: `${208 + Number.parseFloat(MOON_PHASES[moonPhaseIdx].illumination) * 0.72}px`,
+                        height: `${208 + Number.parseFloat(MOON_PHASES[moonPhaseIdx].illumination) * 0.72}px`,
+                        scale: 0.96 + Number.parseFloat(MOON_PHASES[moonPhaseIdx].illumination) / 250,
+                      }}
+                      transition={{ type: 'spring', stiffness: 120, damping: 22, mass: 0.9 }}
+                    />
                     <AnimatePresence mode="wait">
                       <motion.div
                         key={MOON_PHASES[moonPhaseIdx].id}
                         initial={{ opacity: 0, scale: 0.95, filter: 'blur(6px)' }}
                         animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
                         exit={{ opacity: 0, scale: 1.05, filter: 'blur(6px)' }}
-                        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                        className="relative h-56 w-56 overflow-hidden rounded-2xl border border-cyan-300/25 bg-white/[0.06] p-3 shadow-[0_0_42px_rgba(34,211,238,.16)] backdrop-blur-xl will-change-transform"
+                        transition={{ type: 'spring', stiffness: 260, damping: 24, mass: 0.8 }}
+                        className="relative h-56 w-56 transform-gpu [transform-style:preserve-3d] [backface-visibility:hidden] [will-change:transform,opacity,filter] overflow-hidden rounded-2xl border border-cyan-300/25 bg-white/[0.06] p-3 shadow-[0_0_42px_rgba(34,211,238,.16)] backdrop-blur-xl will-change-transform"
                         role="img"
                         aria-label={`${MOON_PHASES[moonPhaseIdx].name}, ${MOON_PHASES[moonPhaseIdx].illumination} illuminated`}
                         onTouchStart={(event) => { moonTouchStart.current = event.touches[0]?.clientX ?? null; }}
@@ -1258,7 +1268,7 @@ export default function AstraNovaApp() {
                       </motion.div>
                     </AnimatePresence>
                   </div>
-                  <motion.h3 key={`${MOON_PHASES[moonPhaseIdx].id}-title`} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="mt-5 flex items-center gap-2 text-base font-bold text-amber-300"><span className="text-2xl" aria-hidden="true">{MOON_PHASES[moonPhaseIdx].emoji}</span>{MOON_PHASES[moonPhaseIdx].name}</motion.h3>
+                  <motion.h3 key={`${MOON_PHASES[moonPhaseIdx].id}-title`} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 26, mass: 0.7 }} className="mt-5 transform-gpu [transform-style:preserve-3d] [backface-visibility:hidden] [will-change:transform,opacity,filter] flex items-center gap-2 text-base font-bold text-amber-300"><span className="text-2xl" aria-hidden="true">{MOON_PHASES[moonPhaseIdx].emoji}</span>{MOON_PHASES[moonPhaseIdx].name}</motion.h3>
                 <p className="text-[11px] text-slate-400 mt-1">Phase {moonPhaseIdx + 1} of 8 · {MOON_PHASES[moonPhaseIdx].lunarAge}</p>
                 <div className="mt-4 flex gap-3 text-[10px] uppercase tracking-widest"><span className="text-cyan-300">{MOON_PHASES[moonPhaseIdx].illumination} lit</span><span className="text-violet-300">{MOON_PHASES[moonPhaseIdx].status}</span></div>
               </div>
@@ -1274,7 +1284,7 @@ export default function AstraNovaApp() {
                     </button>
                   ))}
                 </div>
-                <motion.div key={`${MOON_PHASES[moonPhaseIdx].id}-facts`} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, delay: 0.06 }} className="rounded-xl border border-cyan-500/20 bg-cyan-950/10 p-4 space-y-2 will-change-transform">
+                <motion.div key={`${MOON_PHASES[moonPhaseIdx].id}-facts`} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 280, damping: 25, mass: 0.75, delay: 0.03 }} className="rounded-xl transform-gpu [transform-style:preserve-3d] [backface-visibility:hidden] [will-change:transform,opacity,filter] border border-cyan-500/20 bg-cyan-950/10 p-4 space-y-2 will-change-transform">
                   <div className="flex items-center justify-between"><span className="text-[10px] uppercase tracking-widest text-cyan-300">Lunar intelligence</span><span className="text-xs font-bold text-white">{MOON_PHASES[moonPhaseIdx].illumination}</span></div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-amber-300 transition-all duration-700" style={{ width: MOON_PHASES[moonPhaseIdx].illumination }} /></div>
                   <p className="font-sans text-xs leading-relaxed text-slate-300">{MOON_PHASES[moonPhaseIdx].meaning}</p>
