@@ -565,128 +565,26 @@ export default function AstraNovaApp() {
   const createCosmicSound = (track: CosmicTrack, context: AudioContext, output: GainNode) => {
     const nodes: AudioNode[] = [];
     const keep = <T extends AudioNode>(node: T) => { nodes.push(node); return node; };
-    const oscillator = (type: OscillatorType, frequency: number, gainAmount: number, detune = 0) => {
-      const osc = keep(context.createOscillator());
-      const gain = keep(context.createGain());
-      osc.type = type;
-      osc.frequency.value = frequency;
-      osc.detune.value = detune;
-      gain.gain.value = gainAmount;
-      osc.connect(gain).connect(output);
-      osc.start();
-      return { osc, gain };
+    const now = context.currentTime;
+    const oscillator = (type: OscillatorType, frequency: number, gainAmount: number) => {
+      const osc = keep(context.createOscillator()); const gain = keep(context.createGain());
+      osc.type = type; osc.frequency.setValueAtTime(frequency, now); gain.gain.setValueAtTime(gainAmount, now);
+      osc.connect(gain).connect(output); osc.start(now); return { osc, gain };
     };
-    const filterNoise = (filterType: BiquadFilterType, frequency: number, gainAmount: number, brown = false) => {
-      const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
-      const values = buffer.getChannelData(0);
-      let last = 0;
-      for (let index = 0; index < values.length; index += 1) {
-        const white = Math.random() * 2 - 1;
-        last = brown ? (last + white * 0.08) / 1.02 : white;
-        values[index] = last * (brown ? 3.5 : 0.7);
-      }
-      const source = keep(context.createBufferSource());
-      const filter = keep(context.createBiquadFilter());
-      const gain = keep(context.createGain());
-      source.buffer = buffer;
-      source.loop = true;
-      filter.type = filterType;
-      filter.frequency.value = frequency;
-      gain.gain.value = gainAmount;
-      source.connect(filter).connect(gain).connect(output);
-      source.start();
-      return { source, filter, gain };
+    const noise = (filterType: BiquadFilterType, frequency: number, gainAmount: number, duration: number) => {
+      const size = Math.floor(context.sampleRate * duration); const buffer = context.createBuffer(1, size, context.sampleRate);
+      const data = buffer.getChannelData(0); for (let i = 0; i < size; i += 1) data[i] = Math.random() * 2 - 1;
+      const source = keep(context.createBufferSource()); const filter = keep(context.createBiquadFilter()); const gain = keep(context.createGain());
+      source.buffer = buffer; filter.type = filterType; filter.frequency.setValueAtTime(frequency, now); gain.gain.setValueAtTime(gainAmount, now); gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      source.connect(filter).connect(gain).connect(output); source.start(now); source.stop(now + duration); return { source, filter, gain };
     };
-    const lfo = (frequency: number, amount: number, target: AudioParam, type: OscillatorType = 'sine') => {
-      const modulator = keep(context.createOscillator());
-      const depth = keep(context.createGain());
-      modulator.type = type;
-      modulator.frequency.value = frequency;
-      depth.gain.value = amount;
-      modulator.connect(depth).connect(target);
-      modulator.start();
-      return modulator;
-    };
-
-    if (track.id === 'sun') {
-      const rumble = oscillator('sine', 35, 0.28);
-      lfo(0.2, 7, rumble.osc.frequency);
-      filterNoise('lowpass', 180, 0.42, true);
-    } else if (track.id === 'perseus') {
-      // NASA's original pressure wave is 57 octaves below middle C. This is a
-      // faithful audible resynthesis: the measured slow movement is retained,
-      // while layered harmonics and filtered gas-noise give the black-hole echo
-      // the immense, resonant character of the Chandra sonification.
-      const drone = oscillator('sine', 55, 0.2);
-      const fifth = oscillator('sine', 82.41, 0.1);
-      const harmonic = oscillator('triangle', 110, 0.055);
-      const resonance = keep(context.createBiquadFilter());
-      const gas = filterNoise('lowpass', 240, 0.16, true);
-      resonance.type = 'bandpass'; resonance.frequency.value = 110; resonance.Q.value = 8;
-      drone.gain.disconnect(); fifth.gain.disconnect(); harmonic.gain.disconnect();
-      drone.gain.connect(resonance); fifth.gain.connect(resonance); harmonic.gain.connect(resonance);
-      resonance.connect(output);
-      lfo(0.075, 9, drone.osc.frequency);
-      lfo(0.075, 14, fifth.osc.frequency);
-      lfo(0.045, 45, resonance.frequency);
-      lfo(0.11, 0.08, gas.gain.gain);
-    } else if (track.id === 'saturn') {
-      const whistle = oscillator('sine', 900, 0.14);
-      whistle.osc.frequency.setValueAtTime(900, context.currentTime);
-      whistle.osc.frequency.exponentialRampToValueAtTime(2200, context.currentTime + 7);
-      lfo(0.12, 180, whistle.osc.frequency);
-    } else if (track.id === 'pulsar') {
-      // A ~1.5 Hz pulse rate makes the timing legible, while a short bright
-      // ring and low thump evoke the rotating neutron-star signal.
-      const click = keep(context.createOscillator());
-      const ring = keep(context.createOscillator());
-      const pulseGain = keep(context.createGain());
-      const ringGain = keep(context.createGain());
-      const punchFilter = keep(context.createBiquadFilter());
-      punchFilter.type = 'lowpass'; punchFilter.frequency.value = 420; punchFilter.Q.value = 2;
-      click.type = 'square'; click.frequency.value = 92; click.detune.value = -8; pulseGain.gain.value = 0;
-      ring.type = 'sine'; ring.frequency.value = 880; ringGain.gain.value = 0;
-      click.connect(pulseGain).connect(punchFilter).connect(output);
-      ring.connect(ringGain).connect(output); click.start(); ring.start();
-      const pulseLoop = () => {
-        if (!audioNodesRef.current.includes(pulseGain)) return;
-        const now = context.currentTime;
-        pulseGain.gain.cancelScheduledValues(now); ringGain.gain.cancelScheduledValues(now);
-        pulseGain.gain.setValueAtTime(0.001, now);
-        pulseGain.gain.linearRampToValueAtTime(0.34, now + 0.008);
-        pulseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        ringGain.gain.setValueAtTime(0.001, now);
-        ringGain.gain.linearRampToValueAtTime(0.16, now + 0.018);
-        ringGain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-        window.setTimeout(pulseLoop, 667);
-      };
-      pulseLoop();
-    } else if (track.id === 'earth') {
-      // Whistler-mode waves are shifted into hearing; NASA references a mean
-      // near 1.4 kHz. Repeat a descending chirp instead of a static noise bed.
-      const whistler = filterNoise('bandpass', 1400, 0.16, false);
-      const hiss = filterNoise('highpass', 900, 0.055, false);
-      const chirpLoop = () => {
-        if (!audioNodesRef.current.includes(whistler.source)) return;
-        const now = context.currentTime;
-        whistler.filter.frequency.cancelScheduledValues(now);
-        whistler.filter.frequency.setValueAtTime(2400, now);
-        whistler.filter.frequency.exponentialRampToValueAtTime(520, now + 1.35);
-        whistler.gain.gain.cancelScheduledValues(now);
-        whistler.gain.gain.setValueAtTime(0.001, now);
-        whistler.gain.gain.linearRampToValueAtTime(0.2, now + 0.035);
-        whistler.gain.gain.exponentialRampToValueAtTime(0.001, now + 1.42);
-        window.setTimeout(chirpLoop, 1550);
-      };
-      chirpLoop();
-    } else if (track.id === 'jupiter') {
-      const left = oscillator('sawtooth', 115, 0.13, -7);
-      const right = oscillator('sawtooth', 119, 0.13, 7);
-      const sweep = keep(context.createBiquadFilter());
-      sweep.type = 'bandpass'; sweep.frequency.value = 400; sweep.Q.value = 5;
-      left.gain.disconnect(); right.gain.disconnect();
-      left.gain.connect(sweep); right.gain.connect(sweep); sweep.connect(output);
-      lfo(0.11, 700, sweep.frequency, 'triangle');
+    switch (track.id) {
+      case 'sun': { const bufferSize = context.sampleRate * 2.5; const buffer = context.createBuffer(1, bufferSize, context.sampleRate); const data = buffer.getChannelData(0); for (let i = 0; i < bufferSize; i += 1) data[i] = (Math.random() * 2 - 1) * 0.5; const source = keep(context.createBufferSource()); const filter = keep(context.createBiquadFilter()); const gain = keep(context.createGain()); source.buffer = buffer; filter.type = 'lowpass'; filter.frequency.setValueAtTime(120, now); gain.gain.setValueAtTime(0.5, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 2.5); source.connect(filter).connect(gain).connect(output); source.start(now); source.stop(now + 2.5); break; }
+      case 'perseus': { const a = oscillator('sine', 58.27, 0.4); const b = oscillator('triangle', 116.54, 0.18); a.gain.gain.exponentialRampToValueAtTime(0.001, now + 3); b.gain.gain.exponentialRampToValueAtTime(0.001, now + 3); break; }
+      case 'saturn': { const carrier = oscillator('sine', 1400, 0.2); carrier.osc.frequency.exponentialRampToValueAtTime(350, now + 2); const mod = oscillator('sine', 25, 1); const modGain = keep(context.createGain()); modGain.gain.value = 400; mod.osc.connect(modGain).connect(carrier.osc.frequency); carrier.gain.gain.exponentialRampToValueAtTime(0.001, now + 2); break; }
+      case 'pulsar': { const pulse = oscillator('sawtooth', 716, 0.12); const lfo = oscillator('square', 20, 0.15); lfo.osc.connect(lfo.gain.gain); pulse.gain.gain.exponentialRampToValueAtTime(0.001, now + 2); break; }
+      case 'earth': { const sweep = oscillator('sine', 8000, 0.25); sweep.osc.frequency.exponentialRampToValueAtTime(400, now + 1.2); sweep.gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2); break; }
+      case 'jupiter': noise('bandpass', 250, 0.35, 2).filter.frequency.exponentialRampToValueAtTime(3200, now + 2); break;
     }
     return nodes;
   };
