@@ -369,6 +369,17 @@ const MOON_PHASES = [
 // MAIN ASTRANOVA COMPONENT
 // ===================================================================
 
+const MOON_PHASE_DESCRIPTIONS: Record<string, string> = {
+  'New Moon': 'The Moon sits directly between Earth and the Sun. Its illuminated side points completely away from Earth, making it invisible.',
+  'Waxing Crescent': 'A slender crescent of light appears on the right edge as the Moon travels eastward from the Sun. Light is growing daily.',
+  'First Quarter': 'Exactly half of the Moon is lit by direct sunlight. It rises around noon and reaches its highest point near sunset.',
+  'Waxing Gibbous': 'More than half of the visible disk is lit and continues to swell. It dominates the evening sky for most of the night.',
+  'Full Moon': 'The Moon is 180° opposite the Sun, showing its entire visible surface illuminated. It rises right at sunset and sets at sunrise.',
+  'Waning Gibbous': "The visible light begins shrinking ('waning'). The Moon rises later each night with a slight shadow appearing on the right edge.",
+  'Third Quarter': 'The opposite half from First Quarter is illuminated. It reaches its peak around midnight and stays visible in the morning sky.',
+  'Waning Crescent': 'The final thin crescent curves across the morning sky just before dawn before resetting back into total darkness.',
+};
+
 function getMoonLitPath(progressPercent: number) {
   const phase = progressPercent / 100;
   if (phase <= 0.25) { const rx = Math.max(0.001, 1 - 4 * phase); return `M 0 -1 A 1 1 0 0 1 0 1 A ${rx} 1 0 0 0 0 -1`; }
@@ -444,9 +455,19 @@ export default function AstraNovaApp() {
 
   useEffect(() => {
     if (!moonPlaying) return;
-    const timer = window.setInterval(() => setMoonAge((age) => (age + 0.4) % 29.53059), 30);
+    const timer = window.setInterval(() => setMoonAge((age) => (age + moonSpeed * 0.4) % 29.53059), 30);
     return () => window.clearInterval(timer);
-  }, [moonPlaying]);
+  }, [moonPlaying, moonSpeed]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === '1') setMoonSpeed(0.5);
+      if (event.key === '2') setMoonSpeed(1);
+      if (event.key === '3') setMoonSpeed(2.5);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Cosmic Scale State
   const [scaleStep, setScaleStep] = useState<number>(0);
@@ -1293,11 +1314,13 @@ export default function AstraNovaApp() {
               <div className="relative mx-auto mb-8 h-[200px] w-[200px] rounded-full shadow-[0_0_30px_rgba(254,240,138,.15)]">
                 <svg className="h-full w-full" viewBox="-1 -1 2 2" role="img" aria-label="Mathematical moon phase">
                   <circle cx="0" cy="0" r="1" fill="#1e293b" />
-                  <path fill="#fef08a" d={getMoonLitPath((moonAge / 29.53059) * 100)} />
+                  <path fill="#ffffff" d={getMoonLitPath((moonAge / 29.53059) * 100)} />
                 </svg>
               </div>
               <div className="mb-8">
                 <div className="mb-1 h-9 text-2xl font-bold text-blue-400">{['New Moon','Waxing Crescent','First Quarter','Waxing Gibbous','Full Moon','Waning Gibbous','Third Quarter','Waning Crescent'][Math.round((moonAge / 29.53059) * 8) % 8]}</div>
+                <p className="mt-2 min-h-[42px] text-left text-[0.85rem] leading-[1.4] text-slate-400">{MOON_PHASE_DESCRIPTIONS[['New Moon','Waxing Crescent','First Quarter','Waxing Gibbous','Full Moon','Waning Gibbous','Third Quarter','Waning Crescent'][Math.round((moonAge / 29.53059) * 8) % 8]]}</p>
+                <div className="mb-[15px] mt-4 flex justify-between gap-1.5"><button type="button" onClick={() => { setMoonPlaying(false); setMoonAge(0); }} className="rounded-lg border border-slate-600 px-2.5 py-1 text-xs text-slate-300">New</button><button type="button" onClick={() => { setMoonPlaying(false); setMoonAge(7.38265); }} className="rounded-lg border border-slate-600 px-2.5 py-1 text-xs text-slate-300">1st Qtr</button><button type="button" onClick={() => { setMoonPlaying(false); setMoonAge(14.765295); }} className="rounded-lg border border-slate-600 px-2.5 py-1 text-xs text-slate-300">Full</button><button type="button" onClick={() => { setMoonPlaying(false); setMoonAge(22.14794); }} className="rounded-lg border border-slate-600 px-2.5 py-1 text-xs text-slate-300">3rd Qtr</button></div>
                 <div className="flex justify-around rounded-xl bg-black/20 p-3">
                   <div><span className="mb-1 block text-[.7rem] uppercase text-slate-400">Illumination</span><span className="text-lg font-semibold">{Math.round((1 - Math.cos((moonAge / 29.53059) * 2 * Math.PI)) / 2 * 100)}%</span></div>
                   <div><span className="mb-1 block text-[.7rem] uppercase text-slate-400">Cycle Progress</span><span className="text-lg font-semibold">{moonAge.toFixed(1)} days</span></div>
