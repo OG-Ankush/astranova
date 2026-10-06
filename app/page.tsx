@@ -788,7 +788,7 @@ export default function AstraNovaApp() {
         
         {/* MOBILE MENU NAV */}
         <div className="lg:hidden flex overflow-x-auto gap-2 pb-4 mb-4 text-xs font-mono scrollbar-none">
-          {['home', 'solar', 'ai', 'blackhole', 'moon', 'objects', 'missions', 'scale', 'calculators', 'quiz', 'novus'].map((t) => (
+          {['home', 'solar', 'ai', 'blackhole', 'moon', 'objects', 'missions', 'scale', 'novus'].map((t) => (
             <button
               key={t}
               onClick={() => setActiveTab(t as any)}
@@ -1280,7 +1280,7 @@ export default function AstraNovaApp() {
                   <canvas ref={moonCanvasRef} aria-label="Mathematical Moon phase simulator" className="h-full w-full rounded-full [transform:translate3d(0,0,0)] [backface-visibility:hidden] [will-change:transform]" />
                 </div>
                 <h3 className="mt-5 text-base font-bold text-amber-300">{['🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘'][moonPhaseIdx]} {MOON_PHASES[moonPhaseIdx].name}</h3>
-                <p className="text-[11px] text-slate-400 mt-1">Mathematical canvas rendering · no external assets</p>
+                <h2 className="mt-5 text-2xl font-semibold tracking-wide text-slate-100">Lunar Cycle Simulator</h2><p className="mt-1 text-xs text-slate-400">Drag the slider or animate to watch the moon evolve</p>
                 <div className="mt-4 grid grid-cols-3 gap-3 text-center text-[10px] uppercase tracking-widest"><span><b className="block text-cyan-300">{moonAge.toFixed(2)}</b>days</span><span><b className="block text-cyan-300">{((1 - Math.cos((moonAge / 29.530588) * Math.PI * 2)) / 2 * 100).toFixed(1)}%</b>lit</span><span><b className="block text-violet-300">{(moonAge / 29.530588 * 100).toFixed(1)}%</b>cycle</span></div>
               </div>
 
@@ -1462,7 +1462,7 @@ export default function AstraNovaApp() {
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <Brain className="h-6 w-6 text-fuchsia-300" />
-                    <h3 className="text-lg font-bold text-slate-100">AI / Intelligence</h3>
+                    <h3 className="text-lg font-bold text-slate-100">COSMOS SOUNDS</h3>
                   </div>
                   <span className="text-[10px] bg-fuchsia-950/80 text-fuchsia-300 px-2 py-0.5 rounded border border-fuchsia-800/70 whitespace-nowrap">
                     COMING SOON
