@@ -1266,21 +1266,19 @@ export default function AstraNovaApp() {
 
         {/* PAGE TAB 6: SPACE MISSIONS */}
   {activeTab === 'missions' && (
-    <section className="mission-section space-y-8 font-mono" style={{ marginTop: 40 }}>
-      <div className="max-w-2xl space-y-3"><h2 className="text-3xl font-black text-cyan-300">Active Cosmic Missions</h2></div>
-      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {[
-          { image: 'https://cdn.discovermagazine.com/assets/image/59873/voyager-1-x.webp', alt: 'Voyager 1 Spacecraft', tag: 'Interstellar Space', title: 'Voyager 1', desc: "Humanity's farthest ambassador, currently traveling through interstellar space beyond the heliosphere over 15 billion miles away." },
-          { image: 'https://science.nasa.gov/wp-content/uploads/2024/05/webb-illustration-1041.jpg', alt: 'James Webb Space Telescope', tag: 'Infrared Observatory', title: 'James Webb Space Telescope', desc: 'Uncovering the early universe, peering through cosmic dust clouds to capture the formation of the first stars and galaxies.' },
-          { image: 'https://science.nasa.gov/wp-content/uploads/2008/02/365-mer-1280-spirit.jpg', alt: 'Mars Exploration Rover', tag: 'Red Planet Exploration', title: 'Mars Exploration Rovers', desc: 'Pioneering robotic surface missions that proved liquid water once flowed across the ancient surface of Mars.' },
-        ].map((mission) => (
-          <article key={mission.title} className="space-card overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/50 backdrop-blur-md transition hover:-translate-y-2 hover:border-cyan-400/70 hover:shadow-[0_0_30px_rgba(34,211,238,.16)]">
-            <div className="card-image-wrap aspect-[16/10] overflow-hidden bg-slate-950"><img src={mission.image} alt={mission.alt} loading="lazy" className="h-full w-full object-cover transition duration-500 hover:scale-105" onError={(event) => { event.currentTarget.style.opacity = '0.3'; }} /></div>
-            <div className="card-content space-y-2 p-5"><span className="card-tag text-xs uppercase tracking-widest text-cyan-300">{mission.tag}</span><h3 className="card-title text-xl font-bold text-white">{mission.title}</h3><p className="card-desc font-sans text-sm leading-relaxed text-slate-400">{mission.desc}</p></div>
-          </article>
-        ))}
-      </div>
-    </section>
+  <section className="mission-section space-y-8 font-mono" style={{ marginTop: 40 }}>
+    <div className="max-w-3xl space-y-3"><span className="text-xs tracking-[0.28em] text-cyan-300">ASTRANOVA FIELD GUIDE</span><h2 className="text-3xl font-black uppercase tracking-tight text-white sm:text-5xl">MISSIONS BEYOND THE HORIZON</h2><p className="font-sans text-sm leading-relaxed text-slate-400">A concise field guide to the missions that changed what we know—and what we dare to ask next.</p></div>
+    <div className="grid gap-5 md:grid-cols-2">
+      {SPACE_MISSIONS.map((mission) => (
+        <button type="button" key={mission.id} onClick={() => setSelectedMission(mission)} className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.06] p-5 text-left shadow-[0_20px_60px_rgba(0,0,0,.2)] backdrop-blur-xl transition duration-300 hover:-translate-y-2 hover:border-cyan-300/70 hover:shadow-[0_20px_60px_rgba(34,211,238,.18)]">
+          <div className="flex items-start justify-between gap-4"><span className="text-6xl font-black leading-none text-cyan-300/40 transition group-hover:text-cyan-300/80">{mission.number}</span><span className="rounded-full border border-cyan-300/30 bg-cyan-300/10 px-2.5 py-1 text-[10px] uppercase tracking-wider text-cyan-200">{mission.status}</span></div>
+          <div className="mt-4 aspect-[16/9] overflow-hidden rounded-xl border border-white/10 bg-slate-950"><img src={mission.imageUrl} alt={`${mission.name} mission`} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" onError={(event) => { event.currentTarget.style.opacity = '0.35'; }} /></div>
+          <div className="mt-4 space-y-2"><h3 className="text-xl font-bold text-white">{mission.name}</h3><p className="text-xs uppercase tracking-widest text-slate-500">{mission.era} · {mission.agency}</p><p className="font-sans text-sm leading-relaxed text-slate-400">{mission.achievement}</p></div>
+        </button>
+      ))}
+    </div>
+    {selectedMission && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="mission-modal-title" onClick={() => setSelectedMission(null)}><div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-cyan-300/25 bg-slate-900/95 p-5 shadow-[0_0_80px_rgba(34,211,238,.18)]" onClick={(event) => event.stopPropagation()}><div className="flex items-center justify-between gap-4"><span className="rounded-full border border-cyan-300/30 bg-cyan-300/10 px-3 py-1 text-xs text-cyan-200">{selectedMission.source}</span><button type="button" onClick={() => setSelectedMission(null)} className="rounded-full border border-slate-700 px-3 py-1 text-sm text-slate-300">Close</button></div><img src={selectedMission.imageUrl} alt={`${selectedMission.name} full mission photograph`} className="mt-4 max-h-[48vh] w-full rounded-2xl object-cover" /><h3 id="mission-modal-title" className="mt-5 text-3xl font-bold text-white">{selectedMission.name}</h3><p className="mt-2 text-sm uppercase tracking-widest text-cyan-300">{selectedMission.era} · {selectedMission.agency} · {selectedMission.status}</p><p className="mt-4 font-sans leading-relaxed text-slate-300">{selectedMission.why}</p></div></div>}
+  </section>
   )}
   
   {/* PAGE TAB 7: COSMIC SCALE */}
