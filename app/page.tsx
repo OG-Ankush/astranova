@@ -579,12 +579,36 @@ export default function AstraNovaApp() {
       source.connect(filter).connect(gain).connect(output); source.start(now); source.stop(now + duration); return { source, filter, gain };
     };
     switch (track.id) {
-      case 'sun': { const bufferSize = context.sampleRate * 2.5; const buffer = context.createBuffer(1, bufferSize, context.sampleRate); const data = buffer.getChannelData(0); for (let i = 0; i < bufferSize; i += 1) data[i] = (Math.random() * 2 - 1) * 0.5; const source = keep(context.createBufferSource()); const filter = keep(context.createBiquadFilter()); const gain = keep(context.createGain()); source.buffer = buffer; filter.type = 'lowpass'; filter.frequency.setValueAtTime(120, now); gain.gain.setValueAtTime(0.5, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 2.5); source.connect(filter).connect(gain).connect(output); source.start(now); source.stop(now + 2.5); break; }
-      case 'perseus': { const a = oscillator('sine', 58.27, 0.4); const b = oscillator('triangle', 116.54, 0.18); a.gain.gain.exponentialRampToValueAtTime(0.001, now + 3); b.gain.gain.exponentialRampToValueAtTime(0.001, now + 3); break; }
-      case 'saturn': { const carrier = oscillator('sine', 1400, 0.2); carrier.osc.frequency.exponentialRampToValueAtTime(350, now + 2); const mod = oscillator('sine', 25, 1); const modGain = keep(context.createGain()); modGain.gain.value = 400; mod.osc.connect(modGain).connect(carrier.osc.frequency); carrier.gain.gain.exponentialRampToValueAtTime(0.001, now + 2); break; }
-      case 'pulsar': { const pulse = oscillator('sawtooth', 716, 0.12); const lfo = oscillator('square', 20, 0.15); lfo.osc.connect(lfo.gain.gain); pulse.gain.gain.exponentialRampToValueAtTime(0.001, now + 2); break; }
+      case 'sun': {
+        const duration = 4; const size = Math.floor(context.sampleRate * duration); const buffer = context.createBuffer(1, size, context.sampleRate); const data = buffer.getChannelData(0); let brown = 0; for (let i = 0; i < size; i += 1) { brown = (brown + (Math.random() * 2 - 1) * 0.02) / 1.02; data[i] = brown * 3.5; } const brownSource = keep(context.createBufferSource()); const brownFilter = keep(context.createBiquadFilter()); const brownGain = keep(context.createGain()); brownSource.buffer = buffer; brownFilter.type = 'lowpass'; brownFilter.frequency.setValueAtTime(180, now); brownGain.gain.setValueAtTime(0.34, now); brownGain.gain.exponentialRampToValueAtTime(0.001, now + duration); brownSource.connect(brownFilter).connect(brownGain).connect(output); brownSource.start(now); brownSource.stop(now + duration);
+        const sub = keep(context.createOscillator()); const subGain = keep(context.createGain());
+        const lfo = keep(context.createOscillator()); const lfoGain = keep(context.createGain());
+        sub.type = 'sine'; sub.frequency.setValueAtTime(35, now); subGain.gain.setValueAtTime(0.32, now);
+        lfo.type = 'sine'; lfo.frequency.setValueAtTime(0.2, now); lfoGain.gain.setValueAtTime(0.14, now);
+        sub.connect(subGain).connect(output); lfo.connect(lfoGain).connect(subGain.gain); sub.start(now); lfo.start(now);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + 4); brownGain.gain.exponentialRampToValueAtTime(0.001, now + 4); break;
+      }
+      case 'perseus': {
+        const drone = keep(context.createOscillator()); const filter = keep(context.createBiquadFilter()); const gain = keep(context.createGain());
+        const lfo = keep(context.createOscillator()); const lfoGain = keep(context.createGain());
+        drone.type = 'sine'; drone.frequency.setValueAtTime(28, now); filter.type = 'bandpass'; filter.frequency.setValueAtTime(28, now); filter.Q.setValueAtTime(18, now); gain.gain.setValueAtTime(0.42, now);
+        lfo.type = 'sine'; lfo.frequency.setValueAtTime(0.12, now); lfoGain.gain.setValueAtTime(7, now); lfo.connect(lfoGain).connect(drone.detune);
+        drone.connect(filter).connect(gain).connect(output); drone.start(now); lfo.start(now); gain.gain.exponentialRampToValueAtTime(0.001, now + 4); break;
+      }
+      case 'saturn': {
+        const whistle = keep(context.createOscillator()); const gain = keep(context.createGain());
+        whistle.type = 'sine'; whistle.frequency.setValueAtTime(900, now); whistle.frequency.exponentialRampToValueAtTime(2200, now + 4); gain.gain.setValueAtTime(0.24, now);
+        whistle.connect(gain).connect(output); whistle.start(now); gain.gain.exponentialRampToValueAtTime(0.001, now + 4); break;
+      }
+      case 'pulsar': { const pulse = oscillator('sawtooth', 716, 0.12); pulse.gain.gain.exponentialRampToValueAtTime(0.001, now + 2); break; }
       case 'earth': { const sweep = oscillator('sine', 8000, 0.25); sweep.osc.frequency.exponentialRampToValueAtTime(400, now + 1.2); sweep.gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2); break; }
-      case 'jupiter': noise('bandpass', 250, 0.35, 2).filter.frequency.exponentialRampToValueAtTime(3200, now + 2); break;
+      case 'jupiter': {
+        const filter = keep(context.createBiquadFilter()); const outputGain = keep(context.createGain()); const lfo = keep(context.createOscillator()); const lfoGain = keep(context.createGain());
+        filter.type = 'bandpass'; filter.frequency.setValueAtTime(400, now); filter.Q.setValueAtTime(2.5, now); filter.frequency.exponentialRampToValueAtTime(1800, now + 4);
+        outputGain.gain.setValueAtTime(0.2, now); lfo.type = 'sine'; lfo.frequency.setValueAtTime(0.35, now); lfoGain.gain.setValueAtTime(700, now); lfo.connect(lfoGain).connect(filter.frequency);
+        [115, 119].forEach((frequency) => { const saw = keep(context.createOscillator()); saw.type = 'sawtooth'; saw.frequency.setValueAtTime(frequency, now); saw.connect(filter); saw.start(now); });
+        filter.connect(outputGain).connect(output); lfo.start(now); outputGain.gain.exponentialRampToValueAtTime(0.001, now + 4); break;
+      }
     }
     return nodes;
   };
