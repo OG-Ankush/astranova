@@ -352,7 +352,7 @@ const MOON_PHASES = [
   { id: 'waxing-gibbous', name: 'Waxing Gibbous', illumination: '85%', lunarAge: 'Day 11.1 of 29.5', age: 11.1, status: 'Waxing (Growing)', meaning: 'More than half of the Moon is illuminated and growing toward full.', photoVisualDescription: 'The photo presents a swollen shape where 85% of the right surface is lit. The shadow on the left edge forms a convex curve, while Copernicus Crater stands out near the light-shadow boundary.', observingTime: 'Late afternoon until early hours before sunrise', surfaceFeature: 'Copernicus Crater and Mare Imbrium (Sea of Rains).', source: 'NASA / Astronomical Observatory', imageUrl: 'https://images.unsplash.com/photo-1610056494052-6a4f83a8368c?auto=format&fit=crop&w=800&q=80', direction: 'waxing', icon: '🌔', emoji: '🌔' },
   { id: 'full-moon', name: 'Full Moon', illumination: '100%', lunarAge: 'Day 14.8 of 29.5', age: 14.8, status: 'Peak Illumination', meaning: 'Earth sits between the Sun and Moon, revealing the fully sunlit near side.', photoVisualDescription: 'A brilliant, fully illuminated circular disk faces Earth. Dark basaltic maria create the familiar pattern, contrasted by bright southern highlands where Tycho Crater sends white rays across the surface.', observingTime: 'Sunset to sunrise (all night long)', surfaceFeature: "Tycho Crater's extensive white ray system and all major maria.", source: 'NASA / LRO / Wikimedia Commons', imageUrl: 'https://images.unsplash.com/photo-1522030299830-16b8d3d049fe?auto=format&fit=crop&w=800&q=80', direction: 'full', icon: '🌕', emoji: '🌕' },
   { id: 'waning-gibbous', name: 'Waning Gibbous', illumination: '85%', lunarAge: 'Day 18.5 of 29.5', age: 18.5, status: 'Waning (Shrinking)', meaning: 'Sunlight begins retreating from the right edge after full Moon.', photoVisualDescription: 'The lit portion retreats toward the left side. Sunlight covers 85% of the western surface while a convex shadow edge creeps in along the right, revealing contrast across Oceanus Procellarum.', observingTime: 'Late evening through early morning after sunrise', surfaceFeature: 'Oceanus Procellarum (Ocean of Storms) on the lit western face.', source: 'NASA / Astronomical Observatory', imageUrl: 'https://images.unsplash.com/photo-1526725702345-bdda2b97ef73?auto=format&fit=crop&w=800&q=80', direction: 'waning', icon: '🌖', emoji: '🌖' },
-  { id: 'third-quarter', name: 'Third Quarter', illumination: '50%', lunarAge: 'Day 22.1 of 29.5', age: 22.1, status: 'Waning (Shrinking)', meaning: 'The left half of the visible Moon remains illuminated.', photoVisualDescription: 'The photograph displays an exact half-Moon split down the middle: the left half is illuminated while the right half is in shadow, casting dramatic long shadows inside Kepler Crater.', observingTime: 'Midnight until late morning', surfaceFeature: 'Kepler Crater and Grimaldi Basin catching low-angle sunlight.', source: 'NASA / LRO / Wikimedia Commons', imageUrl: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80', direction: 'waning', icon: '🌗', emoji: '���' },
+  { id: 'third-quarter', name: 'Third Quarter', illumination: '50%', lunarAge: 'Day 22.1 of 29.5', age: 22.1, status: 'Waning (Shrinking)', meaning: 'The left half of the visible Moon remains illuminated.', photoVisualDescription: 'The photograph displays an exact half-Moon split down the middle: the left half is illuminated while the right half is in shadow, casting dramatic long shadows inside Kepler Crater.', observingTime: 'Midnight until late morning', surfaceFeature: 'Kepler Crater and Grimaldi Basin catching low-angle sunlight.', source: 'NASA / LRO / Wikimedia Commons', imageUrl: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80', direction: 'waning', icon: '🌗', emoji: '����' },
   { id: 'waning-crescent', name: 'Waning Crescent', illumination: '12%', lunarAge: 'Day 25.8 of 29.5', age: 25.8, status: 'Waning (Shrinking)', meaning: 'The last slender sliver fades on the left before new Moon.', photoVisualDescription: 'A delicate sliver of light forms along the left limb. The concave shadow border curves rightward, leaving almost the entire lunar sphere in shadow before dawn.', observingTime: 'Predawn hours low in the eastern sky right before sunrise', surfaceFeature: 'Gassendi Crater and western lunar maria rimmed in delicate sunlight.', source: 'NASA / Astronomical Observatory', imageUrl: 'https://images.unsplash.com/photo-1532767153582-b1a0e5145009?auto=format&fit=crop&w=800&q=80', direction: 'waning', icon: '🌘', emoji: '🌘' },
 ] as const;
   
@@ -829,7 +829,7 @@ export default function AstraNovaApp() {
                   Black Hole Simulator
                 </h3>
                 <p className="text-xs text-slate-400 mt-2 font-sans leading-relaxed">
-                  Adjust mass and spin to see event horizon lensing and accretion disk shifts in real-time.
+                  Adjust mass and spin to explore gravitational lensing and accretion disk shifts in real-time.
                 </p>
               </div>
 
@@ -1120,12 +1120,12 @@ export default function AstraNovaApp() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 font-mono">
             {/* BLACK HOLE VISUAL CANVAS */}
             <div className="lg:col-span-7 border border-indigo-900/50 rounded-2xl bg-slate-950 p-6 flex flex-col items-center justify-center min-h-[420px] relative overflow-hidden">
-              <div className="absolute top-4 left-4 text-xs text-indigo-400 flex items-center gap-2">
-                <CircleDot className="h-4 w-4 animate-spin" />
-                <span>GRAVITATIONAL LENSING VISUALIZER</span>
+              <div className="absolute left-4 top-4 space-y-1 text-left">
+                <div className="text-lg font-black tracking-[0.28em] text-white">ASTRA<span className="text-cyan-300">NOVA</span></div>
+                <div className="flex items-center gap-2 text-[10px] tracking-[0.22em] text-indigo-300"><CircleDot className="h-3.5 w-3.5 animate-spin" /> BLACK HOLE SIMULATOR</div>
               </div>
 
-              {/* Dynamic Animated Black Hole SVG */}
+              {/* Dynamic Animated Black Hole Visualization */}
               <div className="relative flex items-center justify-center my-8">
                 {/* Outer Accretion Glow */}
                 <div
@@ -1158,7 +1158,7 @@ export default function AstraNovaApp() {
               </div>
 
               <p className="text-xs text-slate-400 text-center max-w-sm mt-4 font-sans">
-                Adjust controls on the right to alter the mass and spin parameters of the event horizon.
+                Adjust mass and spin to explore how gravity reshapes the accretion disk around a black hole.
               </p>
             </div>
 
@@ -1206,7 +1206,7 @@ export default function AstraNovaApp() {
                   WHAT IS HAPPENING?
                 </h4>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  As you increase <strong>Mass</strong>, the radius of the <em>Event Horizon</em> (the boundary where nothing, not even light, can escape) grows wider. Increasing <strong>Spin</strong> speeds up the rotation of the <em>Accretion Disk</em>—superheated gas and dust orbiting the black hole at near light speed.
+                  As you increase <strong>Mass</strong>, the radius of the black hole grows wider. Increasing <strong>Spin</strong> accelerates the <em>Accretion Disk</em>—superheated gas and dust orbiting near the speed of light.
                 </p>
               </div>
             </div>
