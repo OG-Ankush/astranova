@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { BlackHoleSimulator } from '@/components/black-hole-simulator';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import {
@@ -1117,102 +1118,8 @@ export default function AstraNovaApp() {
 
         {/* PAGE TAB 3: BLACK HOLE SIMULATOR */}
         {activeTab === 'blackhole' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 font-mono">
-            {/* BLACK HOLE VISUAL CANVAS */}
-            <div className="lg:col-span-7 border border-indigo-900/50 rounded-2xl bg-slate-950 p-6 flex flex-col items-center justify-center min-h-[420px] relative overflow-hidden">
-              <div className="absolute left-4 top-4 space-y-1 text-left">
-                <div className="text-lg font-black tracking-[0.28em] text-white">ASTRA<span className="text-cyan-300">NOVA</span></div>
-                <div className="flex items-center gap-2 text-[10px] tracking-[0.22em] text-indigo-300"><CircleDot className="h-3.5 w-3.5 animate-spin" /> BLACK HOLE SIMULATOR</div>
-              </div>
-
-              {/* Dynamic Animated Black Hole Visualization */}
-              <div className="relative flex items-center justify-center my-8">
-                {/* Outer Accretion Glow */}
-                <div
-                  className="absolute rounded-full bg-gradient-to-tr from-amber-500 via-orange-600 to-indigo-600 opacity-80 blur-2xl animate-pulse"
-                  style={{
-                    width: `${bhMass * 14 + 100}px`,
-                    height: `${bhMass * 14 + 100}px`,
-                    transform: `rotate(${bhSpin * 3.6}deg)`
-                  }}
-                />
-                {/* Accretion Ring */}
-                <div
-                  className="absolute rounded-full border-4 border-amber-400/80 border-t-indigo-500/80 animate-spin"
-                  style={{
-                    width: `${bhMass * 12 + 60}px`,
-                    height: `${bhMass * 4 + 20}px`,
-                    animationDuration: `${Math.max(1, 10 - bhSpin / 10)}s`
-                  }}
-                />
-                {/* Event Horizon (Black Center) */}
-                <div
-                  className="z-10 rounded-full bg-black border border-indigo-500/50 shadow-[0_0_50px_rgba(0,0,0,1)] flex items-center justify-center"
-                  style={{
-                    width: `${bhMass * 8 + 30}px`,
-                    height: `${bhMass * 8 + 30}px`
-                  }}
-                >
-                  <span className="text-[9px] text-slate-600 font-bold">SINGULARITY</span>
-                </div>
-              </div>
-
-              <p className="text-xs text-slate-400 text-center max-w-sm mt-4 font-sans">
-                Adjust mass and spin to explore how gravity reshapes the accretion disk around a black hole.
-              </p>
-            </div>
-
-            {/* SIMULATOR CONTROLS & PHYSICS EXPLANATION */}
-            <div className="lg:col-span-5 space-y-6">
-              <div className="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 space-y-5">
-                <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
-                  <Sliders className="h-4 w-4 text-indigo-400" />
-                  <span>SIMULATOR CONTROLS</span>
-                </h3>
-
-                <div className="space-y-2">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-slate-400">Black Hole Mass:</span>
-                    <span className="text-indigo-400 font-bold">{bhMass} Solar Masses ($M_\odot$)</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="3"
-                    max="30"
-                    value={bhMass}
-                    onChange={(e) => setBhMass(Number(e.target.value))}
-                    className="w-full accent-indigo-500 bg-slate-950"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-slate-400">Rotation / Spin Speed:</span>
-                    <span className="text-amber-400 font-bold">{bhSpin}% Speed of Light</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="0"
-                    max="99"
-                    value={bhSpin}
-                    onChange={(e) => setBhSpin(Number(e.target.value))}
-                    className="w-full accent-amber-500 bg-slate-950"
-                  />
-                </div>
-              </div>
-
-              <div className="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 space-y-3 font-sans">
-                <h4 className="text-xs font-mono font-bold text-cyan-400 uppercase tracking-widest">
-                  WHAT IS HAPPENING?
-                </h4>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  As you increase <strong>Mass</strong>, the radius of the black hole grows wider. Increasing <strong>Spin</strong> accelerates the <em>Accretion Disk</em>—superheated gas and dust orbiting near the speed of light.
-                </p>
-              </div>
-            </div>
-          </div>
+          <BlackHoleSimulator />
         )}
-
         {/* PAGE TAB 4: MOON EXPLORER */}
         {activeTab === 'moon' && (
           <div className="min-h-[620px] flex items-center justify-center px-4 py-8">
