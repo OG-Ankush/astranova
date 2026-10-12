@@ -30,7 +30,15 @@ export function BlackHoleSimulator() {
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
     const compactViewport = window.matchMedia('(max-width: 767px)').matches; renderer.setPixelRatio(Math.min(window.devicePixelRatio, compactViewport ? 1.25 : 1.75)); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.5; mount.appendChild(renderer.domElement)
     const updateCamera = () => { camera.position.set(distance * Math.cos(elevation) * Math.sin(angle), distance * Math.sin(elevation), distance * Math.cos(elevation) * Math.cos(angle)); camera.lookAt(0, 0, 0) }
-    const resize = () => { const w = mount.clientWidth; const h = mount.clientHeight; if (!w || !h) return; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); updateCamera() }
+    let resizeFrame = 0; let lastWidth = 0; let lastHeight = 0
+  const resize = () => {
+    cancelAnimationFrame(resizeFrame)
+    resizeFrame = requestAnimationFrame(() => {
+      const w = Math.floor(mount.clientWidth); const h = Math.floor(mount.clientHeight)
+      if (!w || !h || (w === lastWidth && h === lastHeight)) return
+      lastWidth = w; lastHeight = h; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); updateCamera()
+    })
+  }
     scene.add(new THREE.AmbientLight(0x243b65, 1))
     const blackHole = new THREE.Mesh(new THREE.SphereGeometry(1.25, 64, 64), new THREE.MeshBasicMaterial({ color: 0x000000 })); scene.add(blackHole)
     const ring = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.045, 16, 220), new THREE.MeshBasicMaterial({ color: 0xffd5a0 })); ring.rotation.x = Math.PI / 2; ring.scale.y = 0.42; scene.add(ring)
@@ -47,7 +55,7 @@ export function BlackHoleSimulator() {
     const animate = () => { frame = requestAnimationFrame(animate); const dt = Math.min(clock.getDelta(), 0.04); if (controlsRef.current.running) { const current = controlsRef.current; diskMaterial.uniforms.time.value += dt * current.speed; diskMaterial.uniforms.glow.value = current.glow; disk.rotation.z = THREE.MathUtils.degToRad(current.tilt); ring.rotation.z += dt * 0.16 * current.speed; ringGlow.rotation.z -= dt * 0.1 * current.speed; stars.rotation.y += dt * 0.002; data.forEach((p, i) => { p.a += dt * p.speed * controlsRef.current.speed * 0.22; positions[i * 3] = p.r * Math.cos(p.a); positions[i * 3 + 1] = Math.sin(p.a * 3 + p.phase) * 0.035; positions[i * 3 + 2] = p.r * Math.sin(p.a) }); plasmaGeometry.attributes.position.needsUpdate = true; if (controlsRef.current.autoRotate && !dragging) { angle += dt * 0.045; updateCamera() } } renderer.render(scene, camera) }; animate()
     const down = (e: PointerEvent) => { dragging = true; px = e.clientX; py = e.clientY; renderer.domElement.setPointerCapture(e.pointerId) }; const move = (e: PointerEvent) => { if (!dragging) return; angle -= (e.clientX - px) * 0.006; elevation = THREE.MathUtils.clamp(elevation + (e.clientY - py) * 0.005, -1.2, 1.2); px = e.clientX; py = e.clientY; updateCamera() }; const up = () => { dragging = false }; const wheel = (e: WheelEvent) => { distance = THREE.MathUtils.clamp(distance + e.deltaY * 0.012, 4, 30); updateCamera() }
     renderer.domElement.addEventListener('pointerdown', down); renderer.domElement.addEventListener('pointermove', move); renderer.domElement.addEventListener('pointerup', up); renderer.domElement.addEventListener('pointercancel', up); renderer.domElement.addEventListener('wheel', wheel, { passive: true })
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); renderer.domElement.removeEventListener('pointerdown', down); renderer.domElement.removeEventListener('pointermove', move); renderer.domElement.removeEventListener('pointerup', up); renderer.domElement.removeEventListener('pointercancel', up); renderer.domElement.removeEventListener('wheel', wheel); renderer.dispose(); scene.traverse((object) => { if (object instanceof THREE.Mesh || object instanceof THREE.Points) { object.geometry.dispose(); const material = object.material; if (Array.isArray(material)) material.forEach((m) => m.dispose()); else material.dispose() } }); if (mount.contains(renderer.domElement)) mount.removeChild(renderer.domElement) }
+    return () => { cancelAnimationFrame(frame); cancelAnimationFrame(resizeFrame); observer.disconnect(); renderer.domElement.removeEventListener('pointerdown', down); renderer.domElement.removeEventListener('pointermove', move); renderer.domElement.removeEventListener('pointerup', up); renderer.domElement.removeEventListener('pointercancel', up); renderer.domElement.removeEventListener('wheel', wheel); renderer.dispose(); scene.traverse((object) => { if (object instanceof THREE.Mesh || object instanceof THREE.Points) { object.geometry.dispose(); const material = object.material; if (Array.isArray(material)) material.forEach((m) => m.dispose()); else material.dispose() } }); if (mount.contains(renderer.domElement)) mount.removeChild(renderer.domElement) }
   }, [])
 
   const scale = 0.8 + mass / 30 * 0.55
