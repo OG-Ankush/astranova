@@ -16,9 +16,10 @@ const MESSAGES = [
 export function AstraBootScreen() {
   const [visible, setVisible] = useState(true)
   const [replayKey, setReplayKey] = useState(0)
-  const [message] = useState(() => MESSAGES[Math.floor(Math.random() * MESSAGES.length)])
+  const [message, setMessage] = useState<(typeof MESSAGES)[number]>(MESSAGES[0])
 
   useEffect(() => {
+    setMessage(MESSAGES[Math.floor(Math.random() * MESSAGES.length)])
     const timer = window.setTimeout(() => setVisible(false), 5000)
     return () => window.clearTimeout(timer)
   }, [replayKey])
