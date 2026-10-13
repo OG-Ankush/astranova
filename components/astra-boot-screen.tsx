@@ -71,7 +71,7 @@ export function AstraBootScreen() {
     <div className="astra-boot-nebula" aria-hidden="true" />
     <button type="button" className="astra-boot-audio" onClick={() => setMuted((value) => !value)} aria-label={muted ? 'Unmute ambient audio' : 'Mute ambient audio'}>{muted ? 'SOUND OFF' : 'SOUND ON'}</button>
     <div className="astra-boot-content">
-      <div className="astra-boot-orbit" aria-hidden="true"><span className="astra-boot-planet" /><span className="astra-boot-ring astra-boot-ring-one" /><span className="astra-boot-ring astra-boot-ring-two" /><span className="astra-boot-thruster" /></div>
+      <div className="astra-boot-spacecraft" aria-hidden="true"><span className="astra-boot-cockpit" /><span className="astra-boot-wing astra-boot-wing-left" /><span className="astra-boot-wing astra-boot-wing-right" /><span className="astra-boot-engine astra-boot-engine-left" /><span className="astra-boot-engine astra-boot-engine-right" /><span className="astra-boot-trail" /></div>
       <div className="astra-boot-brand">ASTRA<span>NOVA</span></div>
       <div className="astra-boot-title">{message[0]}<b>|</b></div><p>{message[1]}</p>
       <div className="astra-boot-progress"><span style={{ transform: `translateX(${progress - 100}%)` }} /></div>

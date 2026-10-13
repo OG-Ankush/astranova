@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { BlackHoleSimulator } from '@/components/black-hole-simulator';
 import { AstraBootScreen } from '@/components/astra-boot-screen';
+import { CosmicScaleSimulator } from '@/components/cosmic-scale-simulator';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import {
@@ -1187,6 +1188,9 @@ export default function AstraNovaApp() {
   
   {/* PAGE TAB 7: COSMIC SCALE */}
         {activeTab === 'scale' && (
+          <CosmicScaleSimulator />
+        )}
+        {false && (
           <div className="max-w-3xl mx-auto space-y-8 font-mono">
             <div className="text-center space-y-2">
               <h2 className="text-2xl font-black text-slate-100 uppercase">🌌 COSMIC SCALE EXPLORER</h2>
@@ -1232,6 +1236,7 @@ export default function AstraNovaApp() {
             </div>
           </div>
         )}
+        {/* Legacy cosmic scale implementation retained only as source reference. */}
 
         {/* PAGE TAB 6: SOUNDS OF THE COSMOS */}
         {activeTab === 'ai' && (
