@@ -8,7 +8,9 @@ const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono'
 
 export const metadata: Metadata = {
   title: 'AstraNOVA — Explore the Universe',
-  description: 'An interactive astronomy learning experience from the NOVUS ecosystem.',
+  description: 'AstraNOVA is an interactive astronomy explorer featuring a black hole simulator, Cosmos Sounds, Space Gallery, missions, solar system data, and cosmic scale visualizations.',
+  keywords: ['AstraNOVA', 'astronomy', 'black hole simulator', 'Space Gallery', 'NASA missions', 'Cosmos Sounds', 'solar system'],
+  applicationName: 'AstraNOVA',
   generator: 'AstraNOVA',
 }
 
