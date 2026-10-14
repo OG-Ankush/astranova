@@ -1405,5 +1405,20 @@ export default function AstraNovaApp() {
     </>
   );
 }
+import { NebulaBackground } from '@/components/nebula-background'
+import { CosmicScaleSimulator } from '@/components/cosmic-scale-simulator'
 
+export default function HomePage() {
+  return (
+    <main className="relative min-h-screen bg-transparent text-white">
+      {/* 1. Nebula Background Rendered Live */}
+      <NebulaBackground />
 
+      {/* 2. Content Container Sitting Above with z-10 */}
+      <div className="relative z-10 flex flex-col items-center justify-center p-6 space-y-12">
+        <h1 className="text-4xl font-black tracking-wider uppercase">AstraNOVA Platform</h1>
+        <CosmicScaleSimulator />
+      </div>
+    </main>
+  )
+}
