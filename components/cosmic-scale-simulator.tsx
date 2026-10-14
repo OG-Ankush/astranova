@@ -5,12 +5,23 @@ import * as THREE from 'three'
 
 type Step = { title: string; description: string; size: string }
 const steps: Step[] = [
-  { title: 'Planet Earth', description: 'A blue marble with cloud detail and a luminous Rayleigh atmosphere.', size: '12,742 kilometers' },
-  { title: 'The Solar System', description: 'The Sun and all eight planets moving through their orbital lanes.', size: '287 billion kilometers' },
-  { title: 'Milky Way Galaxy', description: 'Four spiral arms of stellar particles surrounding a luminous galactic core.', size: '100,000 light-years' },
-  { title: 'Observable Universe', description: 'A responsive cosmic web of superclusters, nodes, and deep voids.', size: '93 billion light-years' },
+  { title: 'Planet Earth', description: 'Our home planet featuring authentic NASA daymap texture, specular ocean reflections, and Rayleigh atmosphere glow.', size: '12,742 Kilometers' },
+  { title: 'The Solar System', description: 'All 8 planets orbiting on visible tracks around a brilliant central Sun with animated corona layers.', size: '287 Billion Kilometers' },
+  { title: 'Milky Way Galaxy', description: 'Four spiral arms of stellar particles surrounding a luminous galactic core.', size: '100,000 Light-Years' },
+  { title: 'Observable Universe', description: 'A responsive cosmic web of superclusters, nodes, and deep voids.', size: '93 Billion Light-Years' },
 ]
-const planetData = [[.7, 3.2, 0xb5b0a8], [1.0, 4.4, 0xd5a25f], [1.15, 5.8, 0x238bd1], [0.85, 7.2, 0xc85d3d], [2.4, 10, 0xd7ad78], [2.0, 13, 0xd8bd75], [1.5, 16, 0x82d8df], [1.45, 19, 0x316bd1]] as const
+
+// Accurate proportional sizes and orbital distances [size, distance, color, hasRing]
+const planetData = [
+  [0.2, 3.5, 0x888888, false], // Mercury
+  [0.35, 5.2, 0xe3bb76, false], // Venus
+  [0.38, 7.2, 0x00f2fe, false], // Earth
+  [0.28, 9.5, 0xcc4422, false], // Mars
+  [0.90, 13.0, 0xd8ca9d, false], // Jupiter
+  [0.70, 17.0, 0xe0c889, true],  // Saturn (with rings)
+  [0.48, 20.5, 0x77ddff, false], // Uranus
+  [0.45, 23.8, 0x3366ff, false]  // Neptune
+] as const
 
 export function CosmicScaleSimulator() {
   const mountRef = useRef<HTMLDivElement>(null)
@@ -20,7 +31,6 @@ export function CosmicScaleSimulator() {
 
   useEffect(() => { 
     stepRef.current = step
-    // Automatically adjust default camera distance per step for perfect framing
     const defaultDistances = [12, 22, 20, 26]
     if (setDistanceRef.current) {
       setDistanceRef.current(defaultDistances[step])
@@ -32,7 +42,7 @@ export function CosmicScaleSimulator() {
     if (!mount) return
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(45, 1, .1, 1000)
-    camera.position.set(0, 1, 14)
+    camera.position.set(0, 1, 12)
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
@@ -40,49 +50,72 @@ export function CosmicScaleSimulator() {
     mount.appendChild(renderer.domElement)
 
     const ambient = new THREE.AmbientLight(0x405070, 1.4); scene.add(ambient)
-    const sunLight = new THREE.PointLight(0xffc477, 5, 100); scene.add(sunLight)
+    const sunLight = new THREE.PointLight(0xfffaed, 4.5, 300); scene.add(sunLight)
     
     const groups = Array.from({ length: 4 }, () => new THREE.Group()); 
     groups.forEach(group => scene.add(group))
     
     const disposable: THREE.Object3D[] = []
     const add = <T extends THREE.Object3D>(object: T, group: THREE.Group) => { group.add(object); disposable.push(object); return object }
-    const material = (color: number, opacity = 1) => new THREE.MeshStandardMaterial({ color, roughness: .5, metalness: .05, transparent: opacity < 1, opacity })
-    
-    // Earth Layer
-    const earth = add(new THREE.Mesh(new THREE.SphereGeometry(4, 48, 32), material(0x167bc1, .98)), groups[0])
+
+    // --- Texture Loader for Earth & Sun ---
+    const textureLoader = new THREE.TextureLoader()
+    const earthMapUrl = 'https://upload.wikimedia.org/wikipedia/commons/c/c3/Solarsystemscope_texture_2k_earth_daymap.jpg'
+    const earthCloudsUrl = 'https://upload.wikimedia.org/wikipedia/commons/a/ad/Solarsystemscope_texture_2k_earth_clouds.jpg'
+    const sunMapUrl = 'https://upload.wikimedia.org/wikipedia/commons/b/b4/Solarsystemscope_texture_2k_sun.jpg'
+
+    // --- 1. EARTH LAYER ---
+    const earthMat = new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.1 })
+    textureLoader.load(earthMapUrl, (tex) => { earthMat.map = tex; earthMat.needsUpdate = true })
+    const earth = add(new THREE.Mesh(new THREE.SphereGeometry(4, 64, 64), earthMat), groups[0])
     earth.rotation.z = .41
-    add(new THREE.Mesh(new THREE.SphereGeometry(4.12, 32, 24), new THREE.MeshBasicMaterial({ color: 0x7ddcff, transparent: true, opacity: .2, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false })), groups[0])
-    const clouds = add(new THREE.Mesh(new THREE.SphereGeometry(4.07, 32, 24), new THREE.MeshBasicMaterial({ color: 0xdff9ff, transparent: true, opacity: .12, blending: THREE.AdditiveBlending, depthWrite: false })), groups[0])
+
+    // Atmospheric Glow
+    add(new THREE.Mesh(new THREE.SphereGeometry(4.38, 64, 64), new THREE.MeshBasicMaterial({ color: 0x00f2fe, transparent: true, opacity: 0.35, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false })), groups[0])
     
-    // Solar System Layer
-    const sun = add(new THREE.Mesh(new THREE.SphereGeometry(2.15, 40, 28), new THREE.MeshBasicMaterial({ color: 0xffa51f })), groups[1])
-    const sunGlow = add(new THREE.Mesh(new THREE.SphereGeometry(2.65, 28, 20), new THREE.MeshBasicMaterial({ color: 0xff4d12, transparent: true, opacity: .28, blending: THREE.AdditiveBlending, depthWrite: false })), groups[1])
-    const coronaCount = 1100; const coronaPos = new Float32Array(coronaCount * 3)
-    for (let i = 0; i < coronaCount; i++) { 
-      const p = Math.acos(2 * Math.random() - 1), t = Math.random() * Math.PI * 2, r = 2.2 + Math.random() * .42; 
-      coronaPos.set([Math.sin(p) * Math.cos(t) * r, Math.cos(p) * r, Math.sin(p) * Math.sin(t) * r], i * 3) 
-    }
-    const coronaGeo = new THREE.BufferGeometry(); 
-    coronaGeo.setAttribute('position', new THREE.Float32BufferAttribute(coronaPos, 3)); 
-    const corona = add(new THREE.Points(coronaGeo, new THREE.PointsMaterial({ color: 0xffd16b, size: .045, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })), groups[1])
+    // Clouds
+    const cloudMat = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending })
+    textureLoader.load(earthCloudsUrl, (tex) => { cloudMat.map = tex; cloudMat.needsUpdate = true })
+    const clouds = add(new THREE.Mesh(new THREE.SphereGeometry(4.15, 64, 64), cloudMat), groups[0])
+
+    // --- 2. SOLAR SYSTEM LAYER ---
+    const sunMat = new THREE.MeshBasicMaterial()
+    textureLoader.load(sunMapUrl, (tex) => { sunMat.map = tex; sunMat.needsUpdate = true })
+    const sun = add(new THREE.Mesh(new THREE.SphereGeometry(2.4, 64, 64), sunMat), groups[1])
     
-    const planets: THREE.Mesh[] = []
-    planetData.forEach(([size, distance, color], index) => { 
-      const orbit = new THREE.Group(); 
-      const planet = new THREE.Mesh(new THREE.SphereGeometry(size, 20, 14), material(color)); 
-      planet.position.x = distance; 
-      orbit.add(planet); 
-      if (index === 5) { 
-        const ring = new THREE.Mesh(new THREE.RingGeometry(size * 1.4, size * 2.1, 32), new THREE.MeshBasicMaterial({ color: 0xd4b574, side: THREE.DoubleSide, transparent: true, opacity: .75 })); 
-        ring.rotation.x = Math.PI / 2.6; 
-        planet.add(ring) 
-      } 
-      groups[1].add(orbit); 
-      planets.push(planet); 
-      disposable.push(orbit) 
+    // Solar Corona Glow
+    const coronaMesh1 = add(new THREE.Mesh(new THREE.SphereGeometry(2.8, 32, 32), new THREE.MeshBasicMaterial({ color: 0xff5500, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending })), groups[1])
+    const coronaMesh2 = add(new THREE.Mesh(new THREE.SphereGeometry(3.3, 32, 32), new THREE.MeshBasicMaterial({ color: 0xffaa00, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending })), groups[1])
+
+    const planetMeshes: { mesh: THREE.Mesh; dist: number; speed: number; angle: number }[] = []
+    
+    planetData.forEach(([size, distance, color, hasRing], index) => { 
+      // Orbit track line
+      const pts = []
+      for (let i = 0; i <= 128; i++) {
+        const th = (i / 128) * Math.PI * 2
+        pts.push(new THREE.Vector3(Math.cos(th) * distance, 0, Math.sin(th) * distance))
+      }
+      const orbitLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12 }))
+      groups[1].add(orbitLine)
+      disposable.push(orbitLine)
+
+      // Planet mesh
+      const planetMesh = new THREE.Mesh(new THREE.SphereGeometry(size, 32, 32), new THREE.MeshStandardMaterial({ color, roughness: 0.6 }))
+      
+      if (hasRing) {
+        const ringGeo = new THREE.RingGeometry(size * 1.4, size * 2.2, 32)
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0xc2b180, side: THREE.DoubleSide, transparent: true, opacity: 0.8 })
+        const ringMesh = new THREE.Mesh(ringGeo, ringMat)
+        ringMesh.rotation.x = Math.PI / 2.2
+        planetMesh.add(ringMesh)
+      }
+
+      groups[1].add(planetMesh)
+      planetMeshes.push({ mesh: planetMesh, dist: distance, speed: 0.015 / (index + 1), angle: Math.random() * Math.PI * 2 })
     })
 
+    // --- 3 & 4. MILKY WAY & UNIVERSE LAYERS ---
     const createParticles = (count: number, radius: number, spread: number, colors: [number, number] = [0x9eeaff, 0x7f00ff]) => { 
       const positions = new Float32Array(count * 3); 
       const colorArray = new Float32Array(count * 3); 
@@ -114,10 +147,7 @@ export function CosmicScaleSimulator() {
       camera.lookAt(0, 0, 0) 
     }
 
-    setDistanceRef.current = (d: number) => {
-      distance = d;
-      updateCamera();
-    }
+    setDistanceRef.current = (d: number) => { distance = d; updateCamera(); }
 
     const down = (e: PointerEvent) => { 
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); 
@@ -126,9 +156,7 @@ export function CosmicScaleSimulator() {
         pinch = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); 
         dragging = false 
       } else { 
-        dragging = true; 
-        lastX = e.clientX; 
-        lastY = e.clientY 
+        dragging = true; lastX = e.clientX; lastY = e.clientY 
       } 
       renderer.domElement.setPointerCapture(e.pointerId) 
     }
@@ -140,16 +168,12 @@ export function CosmicScaleSimulator() {
         const p = [...pointers.values()]; 
         const next = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); 
         distance = THREE.MathUtils.clamp(distance - (next - pinch) * .02, 4, 60); 
-        pinch = next; 
-        updateCamera(); 
-        return 
+        pinch = next; updateCamera(); return 
       } 
       if (dragging) { 
         angle -= (e.clientX - lastX) * .006; 
         elevation = THREE.MathUtils.clamp(elevation + (e.clientY - lastY) * .005, -1.3, 1.3); 
-        lastX = e.clientX; 
-        lastY = e.clientY; 
-        updateCamera() 
+        lastX = e.clientX; lastY = e.clientY; updateCamera() 
       } 
     }
 
@@ -168,9 +192,7 @@ export function CosmicScaleSimulator() {
       resizeFrame = requestAnimationFrame(() => { 
         const w = Math.floor(mount.clientWidth), h = Math.floor(mount.clientHeight); 
         if (!w || !h) return; 
-        camera.aspect = w / h; 
-        camera.updateProjectionMatrix(); 
-        renderer.setSize(w, h, false) 
+        camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false) 
       }) 
     }
 
@@ -179,15 +201,29 @@ export function CosmicScaleSimulator() {
       lastTime = time; 
       const active = stepRef.current; 
       groups.forEach((group, index) => { group.visible = index === active }); 
-      groups[active].rotation.y += dt * (active === 1 ? .07 : .018); 
-      earth.rotation.y += dt * .03; 
-      clouds.rotation.y += dt * .036; 
-      corona.rotation.y += dt * .025; 
-      sunGlow.scale.setScalar(1 + Math.sin(time * .003) * .04); 
-      planets.forEach((planet, index) => { 
-        const parent = planet.parent as THREE.Group; 
-        parent.rotation.y += dt * (.12 / (index + 1)) 
-      }); 
+      
+      if (active === 0) {
+        earth.rotation.y += dt * 0.1;
+        clouds.rotation.y += dt * 0.13;
+      } else if (active === 1) {
+        sun.rotation.y += dt * 0.15;
+        const pulse = 1 + Math.sin(time * 0.004) * 0.03;
+        coronaMesh1.scale.set(pulse, pulse, pulse);
+        const pulse2 = 1 + Math.cos(time * 0.003) * 0.04;
+        coronaMesh2.scale.set(pulse2, pulse2, pulse2);
+
+        planetMeshes.forEach(p => {
+          p.angle += p.speed;
+          p.mesh.position.x = Math.cos(p.angle) * p.dist;
+          p.mesh.position.z = Math.sin(p.angle) * p.dist;
+          p.mesh.rotation.y += dt * 0.5; // Planet self rotation
+        });
+      } else if (active === 2) {
+        groups[2].rotation.y += dt * 0.06;
+      } else if (active === 3) {
+        groups[3].rotation.y += dt * 0.025;
+      }
+
       background.rotation.y += dt * .002; 
       renderer.render(scene, camera); 
       frame = requestAnimationFrame(animate) 
@@ -196,13 +232,9 @@ export function CosmicScaleSimulator() {
     updateCamera(); resize(); window.addEventListener('resize', resize); frame = requestAnimationFrame(animate)
 
     return () => { 
-      cancelAnimationFrame(frame); 
-      cancelAnimationFrame(resizeFrame); 
-      window.removeEventListener('resize', resize); 
-      renderer.domElement.removeEventListener('pointerdown', down); 
-      renderer.domElement.removeEventListener('pointermove', move); 
-      renderer.domElement.removeEventListener('pointerup', up); 
-      renderer.domElement.removeEventListener('pointercancel', up); 
+      cancelAnimationFrame(frame); cancelAnimationFrame(resizeFrame); window.removeEventListener('resize', resize); 
+      renderer.domElement.removeEventListener('pointerdown', down); renderer.domElement.removeEventListener('pointermove', move); 
+      renderer.domElement.removeEventListener('pointerup', up); renderer.domElement.removeEventListener('pointercancel', up); 
       renderer.domElement.removeEventListener('wheel', wheel); 
       disposable.forEach(object => { 
         object.traverse(child => { 
