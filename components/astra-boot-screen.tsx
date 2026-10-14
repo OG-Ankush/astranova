@@ -26,21 +26,32 @@ export function AstraBootScreen() {
   const [easter, setEaster] = useState(false)
   const [muted, setMuted] = useState(true)
   const [progress, setProgress] = useState(0)
+  const [launching, setLaunching] = useState(false)
   const [message, setMessage] = useState<Message>(STANDARD[7])
   const [replayKey, setReplayKey] = useState(0)
 
   useEffect(() => {
     setMessage((easter || Math.random() < 0.1 ? EASTER : STANDARD)[Math.floor(Math.random() * (easter ? EASTER : STANDARD).length)])
     setProgress(0)
-    const duration = fast ? 1200 : 5000
+    setLaunching(false)
+    const duration = fast ? 1200 : 4500
     const started = performance.now()
     let raf = 0
+
     const tick = (now: number) => {
-      const value = Math.min(100, ((now - started) / duration) * 100)
+      const elapsed = now - started
+      const value = Math.min(100, (elapsed / duration) * 100)
       setProgress(value)
-      if (value < 100) raf = requestAnimationFrame(tick)
-      else window.setTimeout(() => setVisible(false), fast ? 80 : 260)
+
+      if (value < 100) {
+        raf = requestAnimationFrame(tick)
+      } else {
+        // Trigger Rocket Launch / Gas Explosion Sequence at 100%
+        setLaunching(true)
+        window.setTimeout(() => setVisible(false), 850) // Smooth fade out after warp
+      }
     }
+
     raf = requestAnimationFrame(tick)
     return () => { cancelAnimationFrame(raf) }
   }, [fast, easter, replayKey])
@@ -62,7 +73,6 @@ export function AstraBootScreen() {
       y: Math.random(),
       size: Math.random() * 1.8 + 0.3,
       phase: Math.random() * Math.PI * 2,
-      speed: Math.random() * 0.0005 + 0.0001
     }))
 
     const dust: { x: number; y: number; vx: number; vy: number; size: number; life: number; maxLife: number; color: string }[] = []
@@ -97,35 +107,13 @@ export function AstraBootScreen() {
       }
     }
 
-    const touch = (event: TouchEvent) => {
-      const point = event.touches[0]
-      if (point) {
-        targetPointer = { x: point.clientX, y: point.clientY }
-        for (let i = 0; i < 15; i++) {
-          const angle = Math.random() * Math.PI * 2
-          const speed = Math.random() * 4 + 1
-          dust.push({
-            x: point.clientX,
-            y: point.clientY,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            size: Math.random() * 4 + 1.5,
-            life: 50,
-            maxLife: 50,
-            color: '#7f00ff'
-          })
-        }
-      }
-    }
-
     const draw = (time: number) => {
-      // Smooth pointer damping
       pointer.x += (targetPointer.x - pointer.x) * 0.08
       pointer.y += (targetPointer.y - pointer.y) * 0.08
 
       ctx.clearRect(0, 0, width, height)
 
-      // 1. Procedural Advanced Nebula Background Gradient Orbs (Breathes with time)
+      // Background Nebula Orbs
       const t = time * 0.0008
       const gradX1 = width * 0.3 + Math.sin(t) * 150
       const gradY1 = height * 0.3 + Math.cos(t * 0.8) * 100
@@ -136,35 +124,27 @@ export function AstraBootScreen() {
       ctx.fillStyle = nebula1
       ctx.fillRect(0, 0, width, height)
 
-      const gradX2 = width * 0.7 + Math.cos(t * 0.7) * 180
-      const gradY2 = height * 0.7 + Math.sin(t * 0.9) * 120
-      const nebula2 = ctx.createRadialGradient(gradX2, gradY2, 30, gradX2, gradY2, width * 0.65)
-      nebula2.addColorStop(0, 'rgba(255, 0, 127, 0.18)')
-      nebula2.addColorStop(0.5, 'rgba(0, 153, 255, 0.06)')
-      nebula2.addColorStop(1, 'rgba(1, 1, 5, 0)')
-      ctx.fillStyle = nebula2
-      ctx.fillRect(0, 0, width, height)
-
-      // 2. Parallax Twinkling Starfield
+      // Parallax Starfield (Speeds up dramatically during launch)
+      const speedMultiplier = launching ? 15 : 1
       const driftX = (pointer.x / Math.max(width, 1) - 0.5) * 25
       const driftY = (pointer.y / Math.max(height, 1) - 0.5) * 25
 
       stars.forEach((star) => {
-        const x = (star.x * width + driftX * (star.size * 2)) % width
-        const y = (star.y * height + driftY * (star.size * 2)) % height
+        const x = (star.x * width + driftX * star.size) % width
+        const y = (star.y * height + driftY * star.size - (launching ? time * 2 : 0)) % height
         const alpha = 0.2 + (Math.sin(time * 0.003 + star.phase) + 1) * 0.4
         ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`
         ctx.beginPath()
-        ctx.arc(x < 0 ? x + width : x, y < 0 ? y + height : y, star.size, 0, Math.PI * 2)
+        ctx.arc(x < 0 ? x + width : x, y < 0 ? y + height : y, star.size * (launching ? 2 : 1), 0, Math.PI * 2)
         ctx.fill()
       })
 
-      // 3. Additive Blending Neon Particle Dust & Cursor Trails
+      // Additive Neon Particles & Exhaust Dust
       ctx.globalCompositeOperation = 'lighter'
       for (let i = dust.length - 1; i >= 0; i--) {
         const p = dust[i]
         p.x += p.vx
-        p.y += p.vy
+        p.y += p.vy + (launching ? 8 : 0) // Push down during takeoff
         p.vx *= 0.95
         p.vy *= 0.95
         p.life -= 1
@@ -195,35 +175,40 @@ export function AstraBootScreen() {
     resize()
     window.addEventListener('resize', resize, { passive: true })
     window.addEventListener('pointermove', move, { passive: true })
-    window.addEventListener('touchstart', touch, { passive: true })
     raf = requestAnimationFrame(draw)
 
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', resize)
       window.removeEventListener('pointermove', move)
-      window.removeEventListener('touchstart', touch)
     }
-  }, [])
+  }, [launching])
 
   if (!visible) return null
 
-  const status = progress < 26 ? 'INITIALIZING SYSTEMS' : progress < 51 ? 'CALIBRATING ORBIT' : progress < 86 ? 'BREACHING THE ATMOSPHERE' : progress < 100 ? 'STABILIZING WARP CORE' : 'ARRIVAL CONFIRMED'
+  const status = progress < 26 ? 'INITIALIZING SYSTEMS' : progress < 51 ? 'CALIBRATING ORBIT' : progress < 86 ? 'BREACHING THE ATMOSPHERE' : progress < 100 ? 'STABILIZING WARP CORE' : 'LIFTOFF & WARP ENGAGED!'
   const restart = (isFast = false, rare = false) => { setFast(isFast); setEaster(rare); setVisible(true); setReplayKey((key) => key + 1) }
 
   return (
-    <div className={`astra-boot ${fast ? 'astra-boot-fast' : ''}`} role="status" aria-live="polite" aria-label="Loading AstraNOVA">
+    <div className={`astra-boot ${fast ? 'astra-boot-fast' : ''} ${launching ? 'astra-boot-launching' : ''}`} role="status" aria-live="polite" aria-label="Loading AstraNOVA">
       <canvas ref={canvasRef} className="astra-boot-canvas" aria-hidden="true" />
-      <div className="astra-boot-nebula" aria-hidden="true" />
+      
+      {/* Expanding Rocket Flame & Gas Screen Cover Overlay */}
+      <div className={`astra-launch-plume-overlay ${launching ? 'active' : ''}`} aria-hidden="true">
+        <div className="plume-shockwave" />
+        <div className="plume-fire-glow" />
+      </div>
+
       <button type="button" className="astra-boot-audio" onClick={() => setMuted((value) => !value)} aria-label={muted ? 'Unmute ambient audio' : 'Mute ambient audio'}>{muted ? 'SOUND OFF' : 'SOUND ON'}</button>
-      <div className="astra-boot-content">
+      
+      <div className={`astra-boot-content ${launching ? 'astra-content-liftoff' : ''}`}>
         <div className="astra-boot-spacecraft" aria-hidden="true">
           <span className="astra-boot-cockpit" />
           <span className="astra-boot-wing astra-boot-wing-left" />
           <span className="astra-boot-wing astra-boot-wing-right" />
           <span className="astra-boot-engine astra-boot-engine-left" />
           <span className="astra-boot-engine astra-boot-engine-right" />
-          <span className="astra-boot-trail" />
+          <span className={`astra-boot-trail ${launching ? 'afterburner' : ''}`} />
         </div>
         <div className="astra-boot-brand">ASTRA<span>NOVA</span></div>
         <div className="astra-boot-title">{message[0]}<b>|</b></div>
@@ -231,7 +216,7 @@ export function AstraBootScreen() {
         <div className="astra-boot-progress"><span style={{ transform: `translateX(${progress - 100}%)` }} /></div>
         <div className="astra-boot-status"><strong>{Math.round(progress)}%</strong><span>{status}</span></div>
         <div className="astra-boot-actions">
-          <button type="button" onClick={() => restart(false, false)}>REPLAY FULL LAUNCH (5S)</button>
+          <button type="button" onClick={() => restart(false, false)}>REPLAY FULL LAUNCH (4.5S)</button>
           <button type="button" onClick={() => restart(true, false)}>TEST FAST TRANSITION (1.2S)</button>
           <button type="button" onClick={() => restart(false, true)}>TRIGGER RARE EASTER EGG</button>
         </div>
