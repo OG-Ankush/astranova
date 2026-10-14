@@ -11,7 +11,6 @@ const vertexShader = `
   void main() { 
     vPhase = phase; 
     vec3 pos = position;
-    // Subtle vertex wave motion
     pos.x += sin(time * 0.5 + phase) * 0.1;
     pos.y += cos(time * 0.4 + phase) * 0.1;
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0); 
@@ -44,15 +43,12 @@ const fragmentShader = `
     float glow = smoothstep(0.5, 0.0, d); 
     float n = fbm(gl_FragCoord.xy * 0.006 + time * 0.015); 
     
-    // Hyper-advanced AstraNOVA color palette (Deep Indigo -> Electric Cyan -> Hyper-Violet)
     vec3 c = mix(vec3(0.02, 0.01, 0.12), vec3(0.0, 0.95, 1.0), n); 
     c = mix(c, vec3(0.5, 0.0, 1.0), smoothstep(0.4, 0.85, n)); 
     
-    // Twinkling star effect based on phase and time
     float twinkle = sin(time * 3.0 + vPhase) * 0.25 + 0.75;
-    
     gl_FragColor = vec4(c, glow * 0.85 * twinkle); 
-}
+  }
 `
 
 export function NebulaBackground() {
@@ -63,14 +59,13 @@ export function NebulaBackground() {
     if (!mount) return
 
     const scene = new THREE.Scene()
-    const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 100)
+    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100)
     camera.position.z = 12
 
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, powerPreference: 'high-performance' })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setClearColor(0x010105, 0)
     
-    // Ensure canvas fills the mount wrapper cleanly
     renderer.domElement.style.cssText = 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; pointer-events: none;'
     mount.appendChild(renderer.domElement)
 
@@ -114,8 +109,8 @@ export function NebulaBackground() {
     let width = 0, height = 0, frame = 0, px = 0, py = 0, targetPx = 0, targetPy = 0
 
     const resize = () => {
-      width = mount.clientWidth || window.innerWidth
-      height = mount.clientHeight || window.innerHeight
+      width = window.innerWidth
+      height = window.innerHeight
       camera.aspect = width / height
       camera.updateProjectionMatrix()
       renderer.setSize(width, height, false)
@@ -127,7 +122,6 @@ export function NebulaBackground() {
     }
 
     const animate = (t: number) => {
-      // Smooth inertial damping for mouse movement
       px += (targetPx - px) * 0.05
       py += (targetPy - py) * 0.05
 
@@ -165,8 +159,16 @@ export function NebulaBackground() {
     <div 
       ref={mountRef} 
       aria-hidden="true" 
-      className="nebula-background" 
-      style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', pointerEvents: 'none', zIndex: -1, overflow: 'hidden' }} 
+      style={{ 
+        position: 'fixed', 
+        top: 0, 
+        left: 0, 
+        width: '100vw', 
+        height: '100vh', 
+        pointerEvents: 'none', 
+        zIndex: 0, // Sits safely right at the base layer
+        overflow: 'hidden' 
+      }} 
     />
   )
 }
