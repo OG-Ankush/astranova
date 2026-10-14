@@ -33,4 +33,4 @@ export function NebulaBackground() {
   },[])
   return <div ref={mountRef} aria-hidden="true" className="nebula-background" />
 }
-
+ 
