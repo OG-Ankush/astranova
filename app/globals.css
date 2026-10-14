@@ -64,7 +64,7 @@ main > *:not(.cyber-space) { position: relative; z-index: 1; }
 .glass-panel { border: 1px solid var(--border); background: oklch(0.14 0.025 245 / .72); box-shadow: 0 24px 100px oklch(0 0 0 / .2), inset 0 1px oklch(1 0 0 / .035); backdrop-filter: blur(24px); }
   .nebula-background { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: radial-gradient(ellipse at 50% 20%, #110b35 0%, #05021a 48%, #010107 100%); }
   .nebula-background canvas { display: block; width: 100%; height: 100%; opacity: .58; }
-  .hero-cta { display: flex; align-items: center; justify-content: center; gap: .55rem; min-height: 48px; border: 1px solid; border-radius: .8rem; padding: .75rem 1rem; font-weight: 800; letter-spacing: .06em; transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease; }
+  .hero-cta { display: flex; width: 100%; align-items: center; justify-content: center; gap: .55rem; min-height: 48px; border: 1px solid; border-radius: .8rem; padding: .75rem 1rem; font-weight: 800; letter-spacing: .06em; transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease; }
   .hero-cta:hover, .hero-cta:focus-visible { transform: translateY(-2px); color: #020617; background: #e2e8f0; box-shadow: 0 0 26px currentColor; }
   .hero-cta-cyan { color: #67e8f9; border-color: #06b6d466; background: #082f4955; }.hero-cta-indigo { color: #a5b4fc; border-color: #6366f166; background: #1e1b4b66; }.hero-cta-violet { color: #d8b4fe; border-color: #a855f766; background: #2e106555; }.hero-cta-magenta { color: #f0abfc; border-color: #d946ef66; background: #4a044e55; }
   .cosmic-pointer-canvas { position: fixed; inset: 0; z-index: 9999; width: 100vw; height: 100vh; pointer-events: none; opacity: .7; }

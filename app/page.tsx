@@ -487,6 +487,23 @@ export default function AstraNovaApp() {
   const [activeTrack, setActiveTrack] = useState<CosmicTrack>(COSMIC_TRACKS[0]);
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
   const [audioVolume, setAudioVolume] = useState(0.72);
+  const [feedbackStatus, setFeedbackStatus] = useState('');
+  const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
+  const submitFeedback = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setIsSubmittingFeedback(true);
+    setFeedbackStatus('Transmitting...');
+    try {
+      const response = await fetch('https://formspree.io/f/mgaonbdz', { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error('Transmission failed');
+      form.reset();
+      setFeedbackStatus('Feedback successfully transmitted.');
+    } catch {
+      setFeedbackStatus('Transmission failed. Please try again.');
+    } finally { setIsSubmittingFeedback(false); }
+  };
+
   const audioContextRef = useRef<AudioContext | null>(null);
   const masterGainRef = useRef<GainNode | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
@@ -734,7 +751,7 @@ export default function AstraNovaApp() {
       <main className="relative z-10 flex-1 p-4 md:p-8 max-w-7xl mx-auto w-full">
         
         {/* MOBILE MENU NAV */}
-        <div className="lg:hidden flex overflow-x-auto gap-2 pb-4 mb-4 text-xs font-mono scrollbar-none">
+        <div className="lg:hidden flex w-full max-w-full overflow-x-auto gap-2 pb-4 mb-4 text-xs font-mono scrollbar-none" role="navigation" aria-label="Primary navigation">
           {['home', 'solar', 'ai', 'blackhole', 'moon', 'objects', 'missions', 'scale', 'novus'].map((t) => (
             <button
               key={t}
@@ -1362,7 +1379,7 @@ export default function AstraNovaApp() {
 
       {/* 4. FOOTER WITH LIVE IST TIME */}
       <footer className="astranova-footer relative z-20 mt-12 border-t border-cyan-400/20 bg-slate-950/95 px-6 py-10 font-mono text-xs text-slate-400">
-        <div className="astranova-footer-grid"><div><div className="mb-3 text-lg font-black tracking-[0.16em] text-white">ASTRA<span className="text-cyan-300">NOVA</span></div><p className="max-w-xs leading-relaxed text-slate-500">An interactive observatory for exploring the scale, sound, and story of the universe.</p><p className="mt-4 text-[10px] text-slate-600">ASTRANOVA TELEMETRY // © 2026</p></div><div><h2 className="footer-heading">NAVIGATION</h2><div className="grid gap-2 text-slate-500"><button onClick={() => setActiveTab('objects')} className="text-left hover:text-cyan-300">Deep Field</button><button onClick={() => setActiveTab('moon')} className="text-left hover:text-cyan-300">Planetary Archives</button><button onClick={() => setActiveTab('missions')} className="text-left hover:text-cyan-300">Stellar Catalog</button></div></div><div><h2 className="footer-heading">LIVE TELEMETRY</h2><div className="grid gap-2 text-slate-500"><span>Active Nodes: <b className="text-cyan-300">1.4B</b></span><span>WebGL FPS: <b className="text-emerald-300">60</b></span><span>Atmospheric Density: <b className="text-emerald-300">Optimal</b></span></div></div><div><h2 className="footer-heading">SUB-ORBITAL TRANSMISSION</h2><div className="flex border border-slate-700 bg-slate-900/70 p-1"><form action="https://formspree.io/f/mgaonbdz" method="POST" className="grid gap-2"><input aria-label="Email for cosmic updates" name="email" type="email" required placeholder="your@email.com" className="min-w-0 border border-slate-700 bg-slate-900/70 px-2 py-2 text-xs text-white outline-none focus:border-cyan-300" /><textarea aria-label="Cosmic feedback" name="message" required rows={3} placeholder="Share your cosmic feedback..." className="min-w-0 resize-none border border-slate-700 bg-slate-900/70 px-2 py-2 text-xs text-white outline-none focus:border-cyan-300" /><button type="submit" className="bg-cyan-300 px-3 py-2 text-[10px] font-bold text-slate-950 transition hover:bg-white">TRANSMIT FEEDBACK</button></form></div></div></div>
+        <div className="astranova-footer-grid"><div><div className="mb-3 text-lg font-black tracking-[0.16em] text-white">ASTRA<span className="text-cyan-300">NOVA</span></div><p className="max-w-xs leading-relaxed text-slate-500">An interactive observatory for exploring the scale, sound, and story of the universe.</p><p className="mt-4 text-[10px] text-slate-600">ASTRANOVA TELEMETRY // © 2026</p></div><div><h2 className="footer-heading">NAVIGATION</h2><div className="grid gap-2 text-slate-500"><button onClick={() => setActiveTab('objects')} className="text-left hover:text-cyan-300">Deep Field</button><button onClick={() => setActiveTab('moon')} className="text-left hover:text-cyan-300">Planetary Archives</button><button onClick={() => setActiveTab('missions')} className="text-left hover:text-cyan-300">Stellar Catalog</button></div></div><div><h2 className="footer-heading">LIVE TELEMETRY</h2><div className="grid gap-2 text-slate-500"><span>Active Nodes: <b className="text-cyan-300">1.4B</b></span><span>WebGL FPS: <b className="text-emerald-300">60</b></span><span>Atmospheric Density: <b className="text-emerald-300">Optimal</b></span></div></div><div><h2 className="footer-heading">SUB-ORBITAL TRANSMISSION</h2><div className="flex border border-slate-700 bg-slate-900/70 p-1"><form onSubmit={submitFeedback} className="grid gap-2"><input aria-label="Email for cosmic updates" name="email" type="email" required placeholder="Your Email Address" className="min-w-0 border border-slate-700 bg-slate-900/70 px-2 py-2 text-xs text-white outline-none focus:border-cyan-300" /><textarea aria-label="Cosmic feedback" name="message" required rows={3} placeholder="Share your feedback or cosmic suggestions..." className="min-w-0 resize-none border border-slate-700 bg-slate-900/70 px-2 py-2 text-xs text-white outline-none focus:border-cyan-300" /><button type="submit" disabled={isSubmittingFeedback} className="bg-cyan-300 px-3 py-2 text-[10px] font-bold text-slate-950 transition hover:bg-white disabled:cursor-wait disabled:opacity-60">{isSubmittingFeedback ? 'TRANSMITTING...' : 'TRANSMIT FEEDBACK'}</button><p role="status" aria-live="polite" className={`text-center text-[10px] ${feedbackStatus.includes('failed') ? 'text-red-400' : 'text-cyan-300'}`}>{feedbackStatus}</p></form></div></div></div>
 
         {/* Live IST Clock Display */}
         <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl text-[11px] text-cyan-300">
