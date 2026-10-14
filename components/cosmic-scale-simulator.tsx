@@ -5,7 +5,7 @@ import * as THREE from 'three'
 
 type Step = { title: string; description: string; size: string }
 const steps: Step[] = [
-  { title: 'Planet Earth', description: 'Our home planet featuring authentic NASA daymap texture, specular ocean reflections, and soft Fresnel atmospheric glow.', size: '12,742 Kilometers' },
+  { title: 'Planet Earth', description: 'Our home planet featuring authentic NASA daymap texture, specular ocean reflections, and drifting cloud layers.', size: '12,742 Kilometers' },
   { title: 'The Solar System', description: 'All 8 planets orbiting on visible tracks around a brilliant central Sun with animated corona layers.', size: '287 Billion Kilometers' },
   { title: 'Milky Way Galaxy', description: 'Four spiral arms of stellar particles surrounding a luminous galactic core.', size: '100,000 Light-Years' },
   { title: 'Observable Universe', description: 'A responsive cosmic web of superclusters, nodes, and deep voids.', size: '93 Billion Light-Years' },
@@ -62,39 +62,16 @@ export function CosmicScaleSimulator() {
     const earthCloudsUrl = 'https://upload.wikimedia.org/wikipedia/commons/a/ad/Solarsystemscope_texture_2k_earth_clouds.jpg'
     const sunMapUrl = 'https://upload.wikimedia.org/wikipedia/commons/b/b4/Solarsystemscope_texture_2k_sun.jpg'
 
-    // --- 1. EARTH LAYER ---
+    // --- 1. EARTH LAYER (Pristine NASA Texture & Clouds Only) ---
     const earthMat = new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.1 })
     textureLoader.load(earthMapUrl, (tex) => { earthMat.map = tex; earthMat.needsUpdate = true })
     const earth = add(new THREE.Mesh(new THREE.SphereGeometry(4, 64, 64), earthMat), groups[0])
     earth.rotation.z = .41
-
-    // Soft Fresnel Atmosphere Shader (Replaces the hard-edged ring)
-    const atmosphereMat = new THREE.ShaderMaterial({
-      vertexShader: `
-        varying vec3 vNormal;
-        void main() {
-          vNormal = normalize(normalMatrix * normal);
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        varying vec3 vNormal;
-        void main() {
-          float intensity = pow(0.55 - dot(vNormal, vec3(0, 0, 1.0)), 2.5);
-          gl_FragColor = vec4(0.0, 0.95, 1.0, 1.0) * intensity * 1.8;
-        }
-      `,
-      blending: THREE.AdditiveBlending,
-      side: THREE.BackSide,
-      transparent: true,
-      depthWrite: false
-    })
-    add(new THREE.Mesh(new THREE.SphereGeometry(4.35, 64, 64), atmosphereMat), groups[0])
     
-    // Clouds
-    const cloudMat = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending })
+    // Drifting Clouds Layer
+    const cloudMat = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending })
     textureLoader.load(earthCloudsUrl, (tex) => { cloudMat.map = tex; cloudMat.needsUpdate = true })
-    const clouds = add(new THREE.Mesh(new THREE.SphereGeometry(4.15, 64, 64), cloudMat), groups[0])
+    const clouds = add(new THREE.Mesh(new THREE.SphereGeometry(4.12, 64, 64), cloudMat), groups[0])
 
     // --- 2. SOLAR SYSTEM LAYER ---
     const sunMat = new THREE.MeshBasicMaterial()
