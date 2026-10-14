@@ -34,7 +34,7 @@ export function AstraBootScreen() {
     setMessage((easter || Math.random() < 0.1 ? EASTER : STANDARD)[Math.floor(Math.random() * (easter ? EASTER : STANDARD).length)])
     setProgress(0)
     setLaunching(false)
-    const duration = fast ? 1200 : 4500
+    const duration = fast ? 800 : 2000 // Exact 2-second sequence (or 0.8s fast)
     const started = performance.now()
     let raf = 0
 
@@ -46,9 +46,8 @@ export function AstraBootScreen() {
       if (value < 100) {
         raf = requestAnimationFrame(tick)
       } else {
-        // Trigger Rocket Launch / Gas Explosion Sequence at 100%
         setLaunching(true)
-        window.setTimeout(() => setVisible(false), 850) // Smooth fade out after warp
+        window.setTimeout(() => setVisible(false), 700)
       }
     }
 
@@ -68,7 +67,7 @@ export function AstraBootScreen() {
     let pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 }
     let targetPointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 }
 
-    const stars = Array.from({ length: 350 }, (_, index) => ({
+    const stars = Array.from({ length: 350 }, () => ({
       x: Math.random(),
       y: Math.random(),
       size: Math.random() * 1.8 + 0.3,
@@ -113,7 +112,7 @@ export function AstraBootScreen() {
 
       ctx.clearRect(0, 0, width, height)
 
-      // Background Nebula Orbs
+      // Background Nebula Glow
       const t = time * 0.0008
       const gradX1 = width * 0.3 + Math.sin(t) * 150
       const gradY1 = height * 0.3 + Math.cos(t * 0.8) * 100
@@ -124,18 +123,17 @@ export function AstraBootScreen() {
       ctx.fillStyle = nebula1
       ctx.fillRect(0, 0, width, height)
 
-      // Parallax Starfield (Speeds up dramatically during launch)
-      const speedMultiplier = launching ? 15 : 1
+      // Parallax Stars (Intense warp speed streak during 2s launch)
       const driftX = (pointer.x / Math.max(width, 1) - 0.5) * 25
       const driftY = (pointer.y / Math.max(height, 1) - 0.5) * 25
 
       stars.forEach((star) => {
         const x = (star.x * width + driftX * star.size) % width
-        const y = (star.y * height + driftY * star.size - (launching ? time * 2 : 0)) % height
+        const y = (star.y * height + driftY * star.size - (launching ? time * 6 : 0)) % height
         const alpha = 0.2 + (Math.sin(time * 0.003 + star.phase) + 1) * 0.4
         ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`
         ctx.beginPath()
-        ctx.arc(x < 0 ? x + width : x, y < 0 ? y + height : y, star.size * (launching ? 2 : 1), 0, Math.PI * 2)
+        ctx.arc(x < 0 ? x + width : x, y < 0 ? y + height : y, star.size * (launching ? 3 : 1), 0, Math.PI * 2)
         ctx.fill()
       })
 
@@ -144,7 +142,7 @@ export function AstraBootScreen() {
       for (let i = dust.length - 1; i >= 0; i--) {
         const p = dust[i]
         p.x += p.vx
-        p.y += p.vy + (launching ? 8 : 0) // Push down during takeoff
+        p.y += p.vy + (launching ? 20 : 0)
         p.vx *= 0.95
         p.vy *= 0.95
         p.life -= 1
@@ -190,35 +188,73 @@ export function AstraBootScreen() {
   const restart = (isFast = false, rare = false) => { setFast(isFast); setEaster(rare); setVisible(true); setReplayKey((key) => key + 1) }
 
   return (
-    <div className={`astra-boot ${fast ? 'astra-boot-fast' : ''} ${launching ? 'astra-boot-launching' : ''}`} role="status" aria-live="polite" aria-label="Loading AstraNOVA">
+    <div className={`astra-boot-container ${launching ? 'launching' : ''}`} role="status" aria-live="polite" aria-label="Loading AstraNOVA">
       <canvas ref={canvasRef} className="astra-boot-canvas" aria-hidden="true" />
       
-      {/* Expanding Rocket Flame & Gas Screen Cover Overlay */}
-      <div className={`astra-launch-plume-overlay ${launching ? 'active' : ''}`} aria-hidden="true">
+      {/* Cinematic Expanding Shockwave & Plasma Gas Plume Screen Cover */}
+      <div className={`astra-plume-overlay ${launching ? 'active' : ''}`} aria-hidden="true">
         <div className="plume-shockwave" />
         <div className="plume-fire-glow" />
       </div>
 
-      <button type="button" className="astra-boot-audio" onClick={() => setMuted((value) => !value)} aria-label={muted ? 'Unmute ambient audio' : 'Mute ambient audio'}>{muted ? 'SOUND OFF' : 'SOUND ON'}</button>
-      
-      <div className={`astra-boot-content ${launching ? 'astra-content-liftoff' : ''}`}>
-        <div className="astra-boot-spacecraft" aria-hidden="true">
-          <span className="astra-boot-cockpit" />
-          <span className="astra-boot-wing astra-boot-wing-left" />
-          <span className="astra-boot-wing astra-boot-wing-right" />
-          <span className="astra-boot-engine astra-boot-engine-left" />
-          <span className="astra-boot-engine astra-boot-engine-right" />
-          <span className={`astra-boot-trail ${launching ? 'afterburner' : ''}`} />
+      <button type="button" className="astra-boot-audio" onClick={() => setMuted((value) => !value)}>
+        {muted ? 'SOUND OFF' : 'SOUND ON'}
+      </button>
+
+      <div className={`astra-boot-content ${launching ? 'liftoff' : ''}`}>
+        {/* Advanced Vector Rocket */}
+        <div className="astra-advanced-rocket" aria-hidden="true">
+          <svg viewBox="0 0 100 180" className="rocket-svg" fill="none" xmlns="http://www.w3.org/2000/svg">
+            {/* Left Fin */}
+            <path d="M30 120 L10 150 L30 140 Z" fill="url(#metalGrad)" />
+            {/* Right Fin */}
+            <path d="M70 120 L90 150 L70 140 Z" fill="url(#metalGrad)" />
+            {/* Main Fuselage */}
+            <path d="M50 10 C30 50 30 110 35 150 L65 150 C70 110 70 50 50 10 Z" fill="url(#bodyGrad)" stroke="#00f2fe" strokeWidth="1.5" />
+            {/* Cockpit Window */}
+            <circle cx="50" cy="55" r="10" fill="url(#glassGrad)" stroke="#00f2fe" strokeWidth="1" />
+            <ellipse cx="48" cy="52" rx="4" ry="2" fill="#ffffff" opacity="0.7" />
+            {/* Engine Nozzle */}
+            <rect x="40" y="150" width="20" height="15" rx="3" fill="#1e1b4b" stroke="#7f00ff" strokeWidth="1.5" />
+            
+            {/* Advanced Gradients */}
+            <defs>
+              <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#0f172a" />
+                <stop offset="50%" stopColor="#38bdf8" />
+                <stop offset="100%" stopColor="#0f172a" />
+              </linearGradient>
+              <linearGradient id="metalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#7f00ff" />
+                <stop offset="100%" stopColor="#00f2fe" />
+              </linearGradient>
+              <radialGradient id="glassGrad" cx="30%" cy="30%" r="70%">
+                <stop offset="0%" stopColor="#00f2fe" />
+                <stop offset="100%" stopColor="#1e1b4b" />
+              </radialGradient>
+            </defs>
+          </svg>
+          {/* Blazing Afterburner Plasma Flame */}
+          <div className={`rocket-flame ${launching ? 'afterburner-active' : ''}`} />
         </div>
+
         <div className="astra-boot-brand">ASTRA<span>NOVA</span></div>
         <div className="astra-boot-title">{message[0]}<b>|</b></div>
         <p>{message[1]}</p>
-        <div className="astra-boot-progress"><span style={{ transform: `translateX(${progress - 100}%)` }} /></div>
-        <div className="astra-boot-status"><strong>{Math.round(progress)}%</strong><span>{status}</span></div>
+        
+        <div className="astra-boot-progress">
+          <span style={{ transform: `translateX(${progress - 100}%)` }} />
+        </div>
+        
+        <div className="astra-boot-status">
+          <strong>{Math.round(progress)}%</strong>
+          <span>{status}</span>
+        </div>
+
         <div className="astra-boot-actions">
-          <button type="button" onClick={() => restart(false, false)}>REPLAY FULL LAUNCH (4.5S)</button>
-          <button type="button" onClick={() => restart(true, false)}>TEST FAST TRANSITION (1.2S)</button>
-          <button type="button" onClick={() => restart(false, true)}>TRIGGER RARE EASTER EGG</button>
+          <button type="button" onClick={() => restart(false, false)}>REPLAY LAUNCH (2S)</button>
+          <button type="button" onClick={() => restart(true, false)}>TEST FAST (0.8S)</button>
+          <button type="button" onClick={() => restart(false, true)}>EASTER EGG</button>
         </div>
       </div>
     </div>
