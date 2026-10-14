@@ -176,7 +176,7 @@ main > *:not(.cyber-space) { position: relative; z-index: 1; }
   width: 100vw;
   height: 100vh;
   pointer-events: none;
-  z-index: -1;
+  z-index: 0;
 }
 /* Rocket Liftoff & Screen Flash Animations */
 .astra-boot {
