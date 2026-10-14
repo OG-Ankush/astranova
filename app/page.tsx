@@ -5,6 +5,7 @@ import { BlackHoleSimulator } from '@/components/black-hole-simulator';
 import { AstraBootScreen } from '@/components/astra-boot-screen';
 import { CosmicScaleSimulator } from '@/components/cosmic-scale-simulator';
 import { CosmicPointerEngine } from '@/components/cosmic-pointer-engine';
+import { NebulaBackground } from '@/components/nebula-background';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import {
@@ -627,6 +628,7 @@ export default function AstraNovaApp() {
   return (
     <>
     <AstraBootScreen />
+    <NebulaBackground />
     <CosmicPointerEngine />
     <div className="relative min-h-screen w-full bg-slate-950 text-slate-100 font-sans flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200 overflow-x-hidden">
       
@@ -785,21 +787,11 @@ export default function AstraNovaApp() {
               <p className="text-slate-400 max-w-2xl mx-auto text-sm md:text-base leading-relaxed">
                 Space is enormous, but understanding it shouldn't be complicated. AstraNOVA makes space exploration intuitive, visual, and mind-blowing for beginners and aspiring stargazers.
               </p>
-              <div className="flex flex-wrap items-center justify-center gap-4 pt-2 font-mono text-xs">
-                <button
-                  onClick={() => setActiveTab('solar')}
-                  className="bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold px-6 py-3 rounded-xl shadow-[0_0_25px_rgba(6,182,212,0.4)] transition-all flex items-center gap-2"
-                >
-                  <Compass className="h-4 w-4" />
-                  <span>EXPLORE SOLAR SYSTEM</span>
-                </button>
-                <button
-                  onClick={() => setActiveTab('ai')}
-                  className="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-bold px-6 py-3 rounded-xl transition-all flex items-center gap-2"
-                >
-                  <Brain className="h-4 w-4 text-fuchsia-400" />
-                  <span>HEAR THE COSMOS</span>
-                </button>
+              <div className="grid w-full max-w-3xl grid-cols-1 gap-3 pt-2 font-mono text-xs sm:grid-cols-2">
+                <button onClick={() => setActiveTab('solar')} className="hero-cta hero-cta-cyan"><Compass className="h-4 w-4" /><span>EXPLORE SOLAR SYSTEM</span></button>
+                <button onClick={() => setActiveTab('blackhole')} className="hero-cta hero-cta-indigo"><CircleDot className="h-4 w-4" /><span>BLACK HOLE SIMULATOR</span></button>
+                <button onClick={() => setActiveTab('moon')} className="hero-cta hero-cta-violet"><Moon className="h-4 w-4" /><span>LUNAR CYCLE ENGINE</span></button>
+                <button onClick={() => setActiveTab('ai')} className="hero-cta hero-cta-magenta"><Brain className="h-4 w-4" /><span>COSMOS SOUNDS</span></button>
               </div>
             </div>
 
