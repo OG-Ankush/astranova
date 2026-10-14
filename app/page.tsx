@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { BlackHoleSimulator } from '@/components/black-hole-simulator';
 import { AstraBootScreen } from '@/components/astra-boot-screen';
 import { CosmicScaleSimulator } from '@/components/cosmic-scale-simulator';
+import { CosmicPointerEngine } from '@/components/cosmic-pointer-engine';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import {
@@ -626,6 +627,7 @@ export default function AstraNovaApp() {
   return (
     <>
     <AstraBootScreen />
+    <CosmicPointerEngine />
     <div className="relative min-h-screen w-full bg-slate-950 text-slate-100 font-sans flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200 overflow-x-hidden">
       
       {/* 1. CINEMATIC BACKGROUND LAYER */}
@@ -1368,7 +1370,7 @@ export default function AstraNovaApp() {
 
       {/* 4. FOOTER WITH LIVE IST TIME */}
       <footer className="astranova-footer relative z-20 mt-12 border-t border-cyan-400/20 bg-slate-950/95 px-6 py-10 font-mono text-xs text-slate-400">
-        <div className="astranova-footer-grid"><div><div className="mb-3 text-lg font-black tracking-[0.16em] text-white">ASTRA<span className="text-cyan-300">NOVA</span></div><p className="max-w-xs leading-relaxed text-slate-500">An interactive observatory for exploring the scale, sound, and story of the universe.</p><p className="mt-4 text-[10px] text-slate-600">ASTRANOVA TELEMETRY // © 2026</p></div><div><h2 className="footer-heading">NAVIGATION</h2><div className="grid gap-2 text-slate-500"><button onClick={() => setActiveTab('objects')} className="text-left hover:text-cyan-300">Deep Field</button><button onClick={() => setActiveTab('moon')} className="text-left hover:text-cyan-300">Planetary Archives</button><button onClick={() => setActiveTab('missions')} className="text-left hover:text-cyan-300">Stellar Catalog</button></div></div><div><h2 className="footer-heading">LIVE TELEMETRY</h2><div className="grid gap-2 text-slate-500"><span>Active Nodes: <b className="text-cyan-300">1.4B</b></span><span>WebGL FPS: <b className="text-emerald-300">60</b></span><span>Atmospheric Density: <b className="text-emerald-300">Optimal</b></span></div></div><div><h2 className="footer-heading">SUB-ORBITAL TRANSMISSION</h2><div className="flex border border-slate-700 bg-slate-900/70 p-1"><input aria-label="Email for cosmic updates" type="email" placeholder="your@email.com" className="min-w-0 flex-1 bg-transparent px-2 py-2 text-xs text-white outline-none" /><button className="bg-cyan-300 px-3 py-2 text-[10px] font-bold text-slate-950">SEND</button></div></div></div>
+        <div className="astranova-footer-grid"><div><div className="mb-3 text-lg font-black tracking-[0.16em] text-white">ASTRA<span className="text-cyan-300">NOVA</span></div><p className="max-w-xs leading-relaxed text-slate-500">An interactive observatory for exploring the scale, sound, and story of the universe.</p><p className="mt-4 text-[10px] text-slate-600">ASTRANOVA TELEMETRY // © 2026</p></div><div><h2 className="footer-heading">NAVIGATION</h2><div className="grid gap-2 text-slate-500"><button onClick={() => setActiveTab('objects')} className="text-left hover:text-cyan-300">Deep Field</button><button onClick={() => setActiveTab('moon')} className="text-left hover:text-cyan-300">Planetary Archives</button><button onClick={() => setActiveTab('missions')} className="text-left hover:text-cyan-300">Stellar Catalog</button></div></div><div><h2 className="footer-heading">LIVE TELEMETRY</h2><div className="grid gap-2 text-slate-500"><span>Active Nodes: <b className="text-cyan-300">1.4B</b></span><span>WebGL FPS: <b className="text-emerald-300">60</b></span><span>Atmospheric Density: <b className="text-emerald-300">Optimal</b></span></div></div><div><h2 className="footer-heading">SUB-ORBITAL TRANSMISSION</h2><div className="flex border border-slate-700 bg-slate-900/70 p-1"><form action="https://formspree.io/f/mgaonbdz" method="POST" className="grid gap-2"><input aria-label="Email for cosmic updates" name="email" type="email" required placeholder="your@email.com" className="min-w-0 border border-slate-700 bg-slate-900/70 px-2 py-2 text-xs text-white outline-none focus:border-cyan-300" /><textarea aria-label="Cosmic feedback" name="message" required rows={3} placeholder="Share your cosmic feedback..." className="min-w-0 resize-none border border-slate-700 bg-slate-900/70 px-2 py-2 text-xs text-white outline-none focus:border-cyan-300" /><button type="submit" className="bg-cyan-300 px-3 py-2 text-[10px] font-bold text-slate-950 transition hover:bg-white">TRANSMIT FEEDBACK</button></form></div></div></div>
 
         {/* Live IST Clock Display */}
         <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl text-[11px] text-cyan-300">
