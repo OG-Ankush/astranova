@@ -640,9 +640,7 @@ export default function AstraNovaApp() {
       <header className="relative z-30 sticky top-0 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl px-4 md:px-8 h-16 flex items-center justify-between font-mono">
         {/* NOVUS Ecosystem Brand */}
         <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveTab('home')}>
-          <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-500 to-fuchsia-500 flex items-center justify-center shadow-[0_0_20px_rgba(6,182,212,0.4)]">
-            <Zap className="h-5 w-5 text-black fill-black" />
-          </div>
+          <div className="astra-logo-mark" aria-hidden="true"><span className="astra-logo-a">A</span><span className="astra-logo-star">✦</span></div>
           <div>
             <div className="flex items-center gap-2">
               <span className="text-[10px] bg-slate-800 text-cyan-400 px-1.5 py-0.5 rounded border border-slate-700">NOVUS</span>
@@ -717,10 +715,7 @@ export default function AstraNovaApp() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <div className="hidden sm:flex items-center gap-2 rounded-xl border border-cyan-500/20 bg-slate-900/70 px-3 py-1.5 text-[10px] text-cyan-200">
-            <Clock className="h-3.5 w-3.5 text-cyan-400" />
-            <span>IST {istTimeStr || '—'}</span>
-          </div>
+          <div className="hidden sm:flex items-center gap-2 rounded-xl border border-cyan-400/20 bg-slate-900/70 px-3 py-1.5 text-[9px] tracking-[0.12em] text-cyan-200"><span className="status-dot" /> SYSTEM STATUS: ONLINE <span className="text-slate-600">•</span> SECURE WEBGL</div>
           <button
             onClick={() => setActiveTab('solar')}
             className="flex items-center gap-2 bg-gradient-to-r from-cyan-500 to-indigo-500 text-black font-bold px-4 py-1.5 rounded-xl text-xs hover:opacity-90 transition-opacity shadow-[0_0_15px_rgba(6,182,212,0.4)]"
@@ -1372,13 +1367,8 @@ export default function AstraNovaApp() {
       </main>
 
       {/* 4. FOOTER WITH LIVE IST TIME */}
-      <footer className="relative z-20 border-t border-slate-800/80 bg-slate-950/90 py-6 px-6 font-mono text-xs text-slate-400 flex flex-col md:flex-row items-center justify-between gap-4 mt-12">
-        <div className="flex items-center gap-3">
-          <div className="h-6 w-6 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold">
-            N
-          </div>
-          <div><span className="block">AstraNOVA �� A NOVUS Ecosystem Project</span><span className="mt-1 block text-[10px] text-slate-500">This is a personal project built for educational exploration under the NOVUS ecosystem.</span></div>
-        </div>
+      <footer className="astranova-footer relative z-20 mt-12 border-t border-cyan-400/20 bg-slate-950/95 px-6 py-10 font-mono text-xs text-slate-400">
+        <div className="astranova-footer-grid"><div><div className="mb-3 text-lg font-black tracking-[0.16em] text-white">ASTRA<span className="text-cyan-300">NOVA</span></div><p className="max-w-xs leading-relaxed text-slate-500">An interactive observatory for exploring the scale, sound, and story of the universe.</p><p className="mt-4 text-[10px] text-slate-600">ASTRANOVA TELEMETRY // © 2026</p></div><div><h2 className="footer-heading">NAVIGATION</h2><div className="grid gap-2 text-slate-500"><button onClick={() => setActiveTab('objects')} className="text-left hover:text-cyan-300">Deep Field</button><button onClick={() => setActiveTab('moon')} className="text-left hover:text-cyan-300">Planetary Archives</button><button onClick={() => setActiveTab('missions')} className="text-left hover:text-cyan-300">Stellar Catalog</button></div></div><div><h2 className="footer-heading">LIVE TELEMETRY</h2><div className="grid gap-2 text-slate-500"><span>Active Nodes: <b className="text-cyan-300">1.4B</b></span><span>WebGL FPS: <b className="text-emerald-300">60</b></span><span>Atmospheric Density: <b className="text-emerald-300">Optimal</b></span></div></div><div><h2 className="footer-heading">SUB-ORBITAL TRANSMISSION</h2><div className="flex border border-slate-700 bg-slate-900/70 p-1"><input aria-label="Email for cosmic updates" type="email" placeholder="your@email.com" className="min-w-0 flex-1 bg-transparent px-2 py-2 text-xs text-white outline-none" /><button className="bg-cyan-300 px-3 py-2 text-[10px] font-bold text-slate-950">SEND</button></div></div></div>
 
         {/* Live IST Clock Display */}
         <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl text-[11px] text-cyan-300">
