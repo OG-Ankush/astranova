@@ -5,13 +5,12 @@ import * as THREE from 'three'
 
 type Step = { title: string; description: string; size: string }
 const steps: Step[] = [
-  { title: 'Planet Earth', description: 'Our home planet featuring authentic NASA daymap texture, specular ocean reflections, and Rayleigh atmosphere glow.', size: '12,742 Kilometers' },
+  { title: 'Planet Earth', description: 'Our home planet featuring authentic NASA daymap texture, specular ocean reflections, and soft Fresnel atmospheric glow.', size: '12,742 Kilometers' },
   { title: 'The Solar System', description: 'All 8 planets orbiting on visible tracks around a brilliant central Sun with animated corona layers.', size: '287 Billion Kilometers' },
   { title: 'Milky Way Galaxy', description: 'Four spiral arms of stellar particles surrounding a luminous galactic core.', size: '100,000 Light-Years' },
   { title: 'Observable Universe', description: 'A responsive cosmic web of superclusters, nodes, and deep voids.', size: '93 Billion Light-Years' },
 ]
 
-// Accurate proportional sizes and orbital distances [size, distance, color, hasRing]
 const planetData = [
   [0.2, 3.5, 0x888888, false], // Mercury
   [0.35, 5.2, 0xe3bb76, false], // Venus
@@ -58,7 +57,6 @@ export function CosmicScaleSimulator() {
     const disposable: THREE.Object3D[] = []
     const add = <T extends THREE.Object3D>(object: T, group: THREE.Group) => { group.add(object); disposable.push(object); return object }
 
-    // --- Texture Loader for Earth & Sun ---
     const textureLoader = new THREE.TextureLoader()
     const earthMapUrl = 'https://upload.wikimedia.org/wikipedia/commons/c/c3/Solarsystemscope_texture_2k_earth_daymap.jpg'
     const earthCloudsUrl = 'https://upload.wikimedia.org/wikipedia/commons/a/ad/Solarsystemscope_texture_2k_earth_clouds.jpg'
@@ -70,8 +68,28 @@ export function CosmicScaleSimulator() {
     const earth = add(new THREE.Mesh(new THREE.SphereGeometry(4, 64, 64), earthMat), groups[0])
     earth.rotation.z = .41
 
-    // Atmospheric Glow
-    add(new THREE.Mesh(new THREE.SphereGeometry(4.38, 64, 64), new THREE.MeshBasicMaterial({ color: 0x00f2fe, transparent: true, opacity: 0.35, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false })), groups[0])
+    // Soft Fresnel Atmosphere Shader (Replaces the hard-edged ring)
+    const atmosphereMat = new THREE.ShaderMaterial({
+      vertexShader: `
+        varying vec3 vNormal;
+        void main() {
+          vNormal = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vNormal;
+        void main() {
+          float intensity = pow(0.55 - dot(vNormal, vec3(0, 0, 1.0)), 2.5);
+          gl_FragColor = vec4(0.0, 0.95, 1.0, 1.0) * intensity * 1.8;
+        }
+      `,
+      blending: THREE.AdditiveBlending,
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false
+    })
+    add(new THREE.Mesh(new THREE.SphereGeometry(4.35, 64, 64), atmosphereMat), groups[0])
     
     // Clouds
     const cloudMat = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending })
@@ -83,14 +101,12 @@ export function CosmicScaleSimulator() {
     textureLoader.load(sunMapUrl, (tex) => { sunMat.map = tex; sunMat.needsUpdate = true })
     const sun = add(new THREE.Mesh(new THREE.SphereGeometry(2.4, 64, 64), sunMat), groups[1])
     
-    // Solar Corona Glow
     const coronaMesh1 = add(new THREE.Mesh(new THREE.SphereGeometry(2.8, 32, 32), new THREE.MeshBasicMaterial({ color: 0xff5500, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending })), groups[1])
     const coronaMesh2 = add(new THREE.Mesh(new THREE.SphereGeometry(3.3, 32, 32), new THREE.MeshBasicMaterial({ color: 0xffaa00, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending })), groups[1])
 
     const planetMeshes: { mesh: THREE.Mesh; dist: number; speed: number; angle: number }[] = []
     
     planetData.forEach(([size, distance, color, hasRing], index) => { 
-      // Orbit track line
       const pts = []
       for (let i = 0; i <= 128; i++) {
         const th = (i / 128) * Math.PI * 2
@@ -100,7 +116,6 @@ export function CosmicScaleSimulator() {
       groups[1].add(orbitLine)
       disposable.push(orbitLine)
 
-      // Planet mesh
       const planetMesh = new THREE.Mesh(new THREE.SphereGeometry(size, 32, 32), new THREE.MeshStandardMaterial({ color, roughness: 0.6 }))
       
       if (hasRing) {
@@ -216,7 +231,7 @@ export function CosmicScaleSimulator() {
           p.angle += p.speed;
           p.mesh.position.x = Math.cos(p.angle) * p.dist;
           p.mesh.position.z = Math.sin(p.angle) * p.dist;
-          p.mesh.rotation.y += dt * 0.5; // Planet self rotation
+          p.mesh.rotation.y += dt * 0.5;
         });
       } else if (active === 2) {
         groups[2].rotation.y += dt * 0.06;
