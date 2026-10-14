@@ -190,68 +190,246 @@ main > *:not(.cyber-space) { position: relative; z-index: 1; }
   overflow: hidden;
   transition: opacity 0.8s cubic-bezier(0.77, 0, 0.175, 1), transform 0.8s cubic-bezier(0.77, 0, 0.175, 1);
 }
-
-.astra-boot.astra-boot-launching {
-  opacity: 0;
-  transform: scale(1.15); /* Smooth cinematic warp zoom-out */
+/* --- AstraNOVA Advanced Boot Screen & 2s Rocket Launch Engine --- */
+.astra-boot-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: #010105;
+  z-index: 99999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  transition: opacity 0.7s cubic-bezier(0.77, 0, 0.175, 1), transform 0.7s cubic-bezier(0.77, 0, 0.175, 1);
 }
 
-/* Rocket Exhaust Plume & Gas Cover Overlay */
-.astra-launch-plume-overlay {
+.astra-boot-container.launching {
+  opacity: 0;
+  transform: scale(1.25);
+  pointer-events: none;
+}
+
+.astra-boot-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Audio Mute Button */
+.astra-boot-audio {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  z-index: 40;
+  padding: 8px 16px;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: #00f2fe;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(0, 242, 254, 0.3);
+  border-radius: 9999px;
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.astra-boot-audio:hover {
+  background: rgba(0, 242, 254, 0.2);
+  box-shadow: 0 0 15px rgba(0, 242, 254, 0.4);
+}
+
+/* Content Container */
+.astra-boot-content {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 20px;
+  max-width: 480px;
+  transition: transform 0.7s cubic-bezier(0.55, 0.055, 0.675, 0.19), opacity 0.7s ease;
+}
+
+.astra-boot-content.liftoff {
+  transform: translateY(-550px) scale(1.35);
+  opacity: 0;
+}
+
+/* Advanced Rocket Styling */
+.astra-advanced-rocket {
+  position: relative;
+  width: 65px;
+  height: 120px;
+  margin-bottom: 20px;
+  filter: drop-shadow(0 0 12px rgba(0, 242, 254, 0.6));
+}
+
+.rocket-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Plasma Flame Afterburner */
+.rocket-flame {
+  position: absolute;
+  bottom: -35px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 45px;
+  background: linear-gradient(to bottom, #00f2fe, #ff007f, #ffd16b, transparent);
+  border-radius: 0 0 50% 50%;
+  filter: blur(2px);
+  box-shadow: 0 0 25px #00f2fe, 0 0 50px #ff007f;
+  animation: flamePulse 0.15s ease-in-out infinite alternate;
+  transition: height 0.3s ease, box-shadow 0.3s ease;
+}
+
+.rocket-flame.afterburner-active {
+  height: 110px !important;
+  width: 32px !important;
+  box-shadow: 0 0 45px #00f2fe, 0 0 90px #7f00ff, 0 0 150px #ff007f !important;
+}
+
+@keyframes flamePulse {
+  0% { transform: translateX(-50%) scaleY(0.9); opacity: 0.85; }
+  100% { transform: translateX(-50%) scaleY(1.15); opacity: 1; }
+}
+
+/* Brand & Text */
+.astra-boot-brand {
+  font-family: 'Space Grotesk', ui-sans-serif, sans-serif;
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+}
+.astra-boot-brand span {
+  color: #00f2fe;
+}
+
+.astra-boot-title {
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+  color: #00f2fe;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.astra-boot-content p {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.82rem;
+  color: #94a3b8;
+  margin-bottom: 24px;
+}
+
+/* Progress Bar */
+.astra-boot-progress {
+  width: 260px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(0, 242, 254, 0.25);
+  border-radius: 9999px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.astra-boot-progress span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #00f2fe, #7f00ff);
+  transition: transform 0.1s linear;
+}
+
+.astra-boot-status {
+  display: flex;
+  justify-content: space-between;
+  width: 260px;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: #94a3b8;
+  margin-bottom: 28px;
+}
+.astra-boot-status strong {
+  color: #00f2fe;
+}
+
+/* Action Buttons */
+.astra-boot-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.astra-boot-actions button {
+  font-family: ui-monospace, monospace;
+  font-size: 0.65rem;
+  padding: 6px 12px;
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.astra-boot-actions button:hover {
+  color: #00f2fe;
+  border-color: rgba(0, 242, 254, 0.4);
+  background: rgba(0, 242, 254, 0.1);
+}
+
+/* --- Expanding Shockwave & Gas Plume Screen Cover --- */
+.astra-plume-overlay {
   position: absolute;
   inset: 0;
   pointer-events: none;
   opacity: 0;
-  z-index: 10;
-  transition: opacity 0.3s ease-in;
+  z-index: 20;
+  transition: opacity 0.2s ease-in;
 }
 
-.astra-launch-plume-overlay.active {
+.astra-plume-overlay.active {
   opacity: 1;
 }
 
 .plume-shockwave {
   position: absolute;
-  bottom: 0; left: 50%;
+  bottom: 0;
+  left: 50%;
   transform: translateX(-50%);
-  width: 100vw; height: 100vh;
-  background: radial-gradient(circle at bottom center, rgba(0, 242, 254, 0.9) 0%, rgba(127, 0, 255, 0.6) 40%, rgba(255, 0, 127, 0.3) 70%, transparent 100%);
+  width: 100vw;
+  height: 100vh;
+  background: radial-gradient(circle at bottom center, rgba(0, 242, 254, 0.95) 0%, rgba(127, 0, 255, 0.75) 40%, rgba(255, 0, 127, 0.4) 70%, transparent 100%);
   mix-blend-mode: screen;
-  animation: shockwaveExpand 0.8s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
+  animation: shockwaveBurst 0.7s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
 }
 
 .plume-fire-glow {
   position: absolute;
-  bottom: 0; left: 0; width: 100%; height: 100%;
-  background: linear-gradient(to top, rgba(255, 165, 0, 0.85) 0%, rgba(255, 0, 127, 0.45) 40%, transparent 80%);
-  animation: flameSurge 0.8s ease-out forwards;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(to top, rgba(255, 165, 0, 0.9) 0%, rgba(255, 0, 127, 0.5) 45%, transparent 85%);
+  animation: fireSurge 0.7s ease-out forwards;
 }
 
-@keyframes shockwaveExpand {
-  0% { transform: translateX(-50%) scale(0.2); opacity: 1; }
-  50% { opacity: 0.9; }
-  100% { transform: translateX(-50%) scale(2.2); opacity: 0; }
+@keyframes shockwaveBurst {
+  0% { transform: translateX(-50%) scale(0.1); opacity: 1; }
+  50% { opacity: 0.95; }
+  100% { transform: translateX(-50%) scale(2.4); opacity: 0; }
 }
 
-@keyframes flameSurge {
-  0% { opacity: 0.2; transform: translateY(50px); }
+@keyframes fireSurge {
+  0% { opacity: 0.3; transform: translateY(40px); }
   40% { opacity: 1; transform: translateY(0); }
-  100% { opacity: 0; transform: translateY(-100px); }
-}
-
-/* Spacecraft Liftoff Acceleration */
-.astra-content-liftoff {
-  animation: spacecraftTakeoff 0.8s cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards;
-}
-
-@keyframes spacecraftTakeoff {
-  0% { transform: translateY(0) scale(1); opacity: 1; }
-  30% { transform: translateY(-15px) scale(1.05); }
-  100% { transform: translateY(-600px) scale(1.4); opacity: 0; }
-}
-
-.astra-boot-trail.afterburner {
-  box-shadow: 0 0 45px #00f2fe, 0 0 90px #7f00ff, 0 0 140px #ff007f !important;
-  height: 120px !important;
-  opacity: 1 !important;
+  100% { opacity: 0; transform: translateY(-120px); }
 }
