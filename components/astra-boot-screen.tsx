@@ -27,20 +27,40 @@ export function AstraBootScreen() {
   const [muted, setMuted] = useState(true)
   const [progress, setProgress] = useState(0)
   const [launching, setLaunching] = useState(false)
+  const [isFullyLoaded, setIsFullyLoaded] = useState(false)
   const [message, setMessage] = useState<Message>(STANDARD[7])
   const [replayKey, setReplayKey] = useState(0)
+
+  // Track actual page/network load status for slow network handling
+  useEffect(() => {
+    const checkLoad = () => {
+      if (document.readyState === 'complete') {
+        setIsFullyLoaded(true)
+      }
+    }
+    checkLoad()
+    window.addEventListener('load', checkLoad)
+    return () => window.removeEventListener('load', checkLoad)
+  }, [])
 
   useEffect(() => {
     setMessage((easter || Math.random() < 0.1 ? EASTER : STANDARD)[Math.floor(Math.random() * (easter ? EASTER : STANDARD).length)])
     setProgress(0)
     setLaunching(false)
-    const duration = fast ? 800 : 2000 // Exact 2-second sequence (or 0.8s fast)
+    
+    const duration = fast ? 1000 : 5000 // Minimum 5-second sequence for all users
     const started = performance.now()
     let raf = 0
 
     const tick = (now: number) => {
       const elapsed = now - started
-      const value = Math.min(100, (elapsed / duration) * 100)
+      let value = Math.min(100, (elapsed / duration) * 100)
+
+      // Slow network safeguard: if 5 seconds pass but assets aren't loaded, pause at 99% infinitely
+      if (value >= 99 && !isFullyLoaded) {
+        value = 99
+      }
+
       setProgress(value)
 
       if (value < 100) {
@@ -53,7 +73,7 @@ export function AstraBootScreen() {
 
     raf = requestAnimationFrame(tick)
     return () => { cancelAnimationFrame(raf) }
-  }, [fast, easter, replayKey])
+  }, [fast, easter, replayKey, isFullyLoaded])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -123,7 +143,7 @@ export function AstraBootScreen() {
       ctx.fillStyle = nebula1
       ctx.fillRect(0, 0, width, height)
 
-      // Parallax Stars (Intense warp speed streak during 2s launch)
+      // Parallax Stars (Intense warp speed streak during launch)
       const driftX = (pointer.x / Math.max(width, 1) - 0.5) * 25
       const driftY = (pointer.y / Math.max(height, 1) - 0.5) * 25
 
@@ -184,7 +204,7 @@ export function AstraBootScreen() {
 
   if (!visible) return null
 
-  const status = progress < 26 ? 'INITIALIZING SYSTEMS' : progress < 51 ? 'CALIBRATING ORBIT' : progress < 86 ? 'BREACHING THE ATMOSPHERE' : progress < 100 ? 'STABILIZING WARP CORE' : 'LIFTOFF & WARP ENGAGED!'
+  const status = progress < 26 ? 'INITIALIZING SYSTEMS' : progress < 51 ? 'CALIBRATING ORBIT' : progress < 86 ? 'BREACHING THE ATMOSPHERE' : progress < 100 && !isFullyLoaded ? 'WAITING FOR GALACTIC TRANSMISSION...' : progress < 100 ? 'STABILIZING WARP CORE' : 'LIFTOFF & WARP ENGAGED!'
   const restart = (isFast = false, rare = false) => { setFast(isFast); setEaster(rare); setVisible(true); setReplayKey((key) => key + 1) }
 
   return (
@@ -205,19 +225,13 @@ export function AstraBootScreen() {
         {/* Advanced Vector Rocket */}
         <div className="astra-advanced-rocket" aria-hidden="true">
           <svg viewBox="0 0 100 180" className="rocket-svg" fill="none" xmlns="http://www.w3.org/2000/svg">
-            {/* Left Fin */}
             <path d="M30 120 L10 150 L30 140 Z" fill="url(#metalGrad)" />
-            {/* Right Fin */}
             <path d="M70 120 L90 150 L70 140 Z" fill="url(#metalGrad)" />
-            {/* Main Fuselage */}
             <path d="M50 10 C30 50 30 110 35 150 L65 150 C70 110 70 50 50 10 Z" fill="url(#bodyGrad)" stroke="#00f2fe" strokeWidth="1.5" />
-            {/* Cockpit Window */}
             <circle cx="50" cy="55" r="10" fill="url(#glassGrad)" stroke="#00f2fe" strokeWidth="1" />
             <ellipse cx="48" cy="52" rx="4" ry="2" fill="#ffffff" opacity="0.7" />
-            {/* Engine Nozzle */}
             <rect x="40" y="150" width="20" height="15" rx="3" fill="#1e1b4b" stroke="#7f00ff" strokeWidth="1.5" />
             
-            {/* Advanced Gradients */}
             <defs>
               <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#0f172a" />
@@ -234,7 +248,6 @@ export function AstraBootScreen() {
               </radialGradient>
             </defs>
           </svg>
-          {/* Blazing Afterburner Plasma Flame */}
           <div className={`rocket-flame ${launching ? 'afterburner-active' : ''}`} />
         </div>
 
@@ -252,8 +265,8 @@ export function AstraBootScreen() {
         </div>
 
         <div className="astra-boot-actions">
-          <button type="button" onClick={() => restart(false, false)}>REPLAY LAUNCH (2S)</button>
-          <button type="button" onClick={() => restart(true, false)}>TEST FAST (0.8S)</button>
+          <button type="button" onClick={() => restart(false, false)}>REPLAY LAUNCH (5S)</button>
+          <button type="button" onClick={() => restart(true, false)}>TEST FAST (1S)</button>
           <button type="button" onClick={() => restart(false, true)}>EASTER EGG</button>
         </div>
       </div>
