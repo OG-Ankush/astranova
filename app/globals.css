@@ -176,5 +176,5 @@ main > *:not(.cyber-space) { position: relative; z-index: 1; }
   width: 100vw;
   height: 100vh;
   pointer-events: none;
-  z-[1];
+  z-index: -1;
 }
