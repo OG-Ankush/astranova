@@ -60,6 +60,21 @@ main > *:not(.cyber-space) { position: relative; z-index: 1; }
 @keyframes float-one { 0%, 100% { transform: translate3d(0,0,0) rotate(0deg); } 50% { transform: translate3d(24px,-34px,80px) rotate(8deg); } }
 @keyframes float-two { 0%, 100% { transform: translate3d(0,0,0) rotate(0deg); } 50% { transform: translate3d(-28px,24px,50px) rotate(-10deg); } }
 ::selection { background: oklch(0.78 0.16 205 / .3); color: var(--foreground); }
+
+/* Touch devices get a quiet interaction layer: no hover work, no cursor trail, and cheaper ambient motion. */
+@media (hover: none), (pointer: coarse) {
+  html { scroll-behavior: auto; }
+  .cosmic-pointer-canvas { display: none; }
+  .nebula-background canvas { opacity: .34; }
+  .glass-panel { backdrop-filter: none; }
+  .hero-cta, .button-primary, .tab-button, .sample-button, .icon-button { transition: color .12s ease, background-color .12s ease, border-color .12s ease; }
+  .hero-cta:hover, .button-primary:hover:not(:disabled), .sample-button:hover { transform: none; box-shadow: none; }
+  .cyber-space::before, .comet, .dust-field i { animation-play-state: paused; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .001ms !important; }
+}
 .hero-grid { background-image: linear-gradient(oklch(1 0 0 / .035) 1px, transparent 1px), linear-gradient(90deg, oklch(1 0 0 / .035) 1px, transparent 1px); background-size: 48px 48px; mask-image: linear-gradient(to bottom, black, transparent 85%); }
 .glass-panel { border: 1px solid var(--border); background: oklch(0.14 0.025 245 / .72); box-shadow: 0 24px 100px oklch(0 0 0 / .2), inset 0 1px oklch(1 0 0 / .035); backdrop-filter: blur(24px); }
   .nebula-background { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: radial-gradient(ellipse at 50% 20%, #110b35 0%, #05021a 48%, #010107 100%); }

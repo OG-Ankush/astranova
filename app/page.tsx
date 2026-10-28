@@ -446,16 +446,16 @@ export default function AstraNovaApp() {
       const terminator = Math.cos(phaseAngle) * radius; context.fillStyle = shadow; context.save(); context.translate(terminator, 0); context.scale(Math.abs(Math.cos(phaseAngle)) || 0.01, 1); context.beginPath(); context.ellipse(0, 0, radius, radius, 0, 0, Math.PI * 2); context.fill(); context.restore();
       context.fillStyle = 'rgba(30,41,59,.22)'; const craters = [[-.28,-.3,.18],[.2,-.15,.22],[-.35,.12,.26],[.1,.28,.15],[.02,.58,.07]]; craters.forEach(([x,y,r]) => { context.beginPath(); context.ellipse(x * radius, y * radius, r * radius, r * radius * .72, 0, 0, Math.PI * 2); context.fill(); });
       context.restore(); context.strokeStyle = 'rgba(186,230,253,.45)'; context.lineWidth = 1; context.beginPath(); context.arc(cx, cy, radius, 0, Math.PI * 2); context.stroke();
-      if (moonPlaying) { setMoonAge((age) => (age + 0.015 * moonSpeed) % cycle); frame = requestAnimationFrame(render); }
+      // Animation timing is handled by one low-frequency clock below; drawing never schedules React updates.
     };
     render();
     const onResize = () => render(); window.addEventListener('resize', onResize);
     return () => { window.removeEventListener('resize', onResize); if (frame) cancelAnimationFrame(frame); };
-  }, [moonAge, moonPlaying, moonSpeed, southernHemisphere]);
+  }, [moonAge, southernHemisphere]);
 
   useEffect(() => {
     if (!moonPlaying) return;
-    const timer = window.setInterval(() => setMoonAge((age) => (age + moonSpeed * 0.4) % 29.53059), 30);
+    const timer = window.setInterval(() => setMoonAge((age) => (age + moonSpeed * 0.22) % 29.53059), 50);
     return () => window.clearInterval(timer);
   }, [moonPlaying, moonSpeed]);
 
