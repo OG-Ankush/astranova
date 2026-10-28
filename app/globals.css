@@ -401,28 +401,3 @@ main > *:not(.cyber-space) { position: relative; z-index: 1; }
   background: rgba(0, 242, 254, 0.1);
 }
 
-/* --- Expanding Shockwave & Gas Plume Screen Cover --- */
-.astra-plume-overlay {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  z-index: 20;
-  transition: opacity 0.2s ease-in;
-}
-
-.astra-plume-overlay.active {
-  opacity: 1;
-}
-
-@keyframes shockwaveBurst {
-  0% { transform: translateX(-50%) scale(0.1); opacity: 1; }
-  50% { opacity: 0.95; }
-  100% { transform: translateX(-50%) scale(2.4); opacity: 0; }
-}
-
-@keyframes fireSurge {
-  0% { opacity: 0.3; transform: translateY(40px); }
-  40% { opacity: 1; transform: translateY(0); }
-  100% { opacity: 0; transform: translateY(-120px); }
-}
