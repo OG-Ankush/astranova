@@ -28,7 +28,7 @@ export function AstraBootScreen() {
   const [progress, setProgress] = useState(0)
   const [launching, setLaunching] = useState(false)
   const [isFullyLoaded, setIsFullyLoaded] = useState(false)
-  const [message, setMessage] = useState<Message>(STANDARD[7])
+  const [message, setMessage] = useState<Message>(STANDARD[7] ?? STANDARD[0])
   const [replayKey, setReplayKey] = useState(0)
 
   // Track actual page/network load status for slow network handling
@@ -44,7 +44,8 @@ export function AstraBootScreen() {
   }, [])
 
   useEffect(() => {
-    setMessage((easter || Math.random() < 0.1 ? EASTER : STANDARD)[Math.floor(Math.random() * (easter ? EASTER : STANDARD).length)])
+    const messages = easter || Math.random() < 0.1 ? EASTER : STANDARD
+    setMessage(messages[Math.floor(Math.random() * messages.length)] ?? STANDARD[0])
     setProgress(0)
     setLaunching(false)
     
@@ -252,8 +253,8 @@ export function AstraBootScreen() {
         </div>
 
         <div className="astra-boot-brand">ASTRA<span>NOVA</span></div>
-        <div className="astra-boot-title">{message[0]}<b>|</b></div>
-        <p>{message[1]}</p>
+        <div className="astra-boot-title">{message?.[0] ?? STANDARD[0][0]}<b>|</b></div>
+        <p>{message?.[1] ?? STANDARD[0][1]}</p>
         
         <div className="astra-boot-progress">
           <span style={{ transform: `translateX(${progress - 100}%)` }} />
