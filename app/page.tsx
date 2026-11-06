@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { BlackHoleSimulator } from '@/components/black-hole-simulator';
 import { AstraBootScreen } from '@/components/astra-boot-screen';
 import { CosmicScaleSimulator } from '@/components/cosmic-scale-simulator';
-import { CosmicPointerEngine } from '@/components/cosmic-pointer-engine';
 import { NebulaBackground } from '@/components/nebula-background';
 import { AnimatePresence, motion } from 'framer-motion';
 
@@ -646,7 +645,7 @@ export default function AstraNovaApp() {
     <>
     <AstraBootScreen />
     <NebulaBackground />
-    <CosmicPointerEngine />
+
     <div className="relative min-h-screen w-full bg-slate-950 text-slate-100 font-sans flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200 overflow-x-hidden">
       
       {/* 1. CINEMATIC BACKGROUND LAYER */}
