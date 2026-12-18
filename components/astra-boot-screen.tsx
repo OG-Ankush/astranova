@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import styles from './AstraBootScreen.module.css'
+import styles from './astrabootscreen.module.css'
 
 type Message = readonly [title: string, subtitle: string]
 
