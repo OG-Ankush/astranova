@@ -134,7 +134,7 @@ export function AstraBootScreen({
   const [progress, setProgress] = useState(0)
   const [launching, setLaunching] = useState(false)
   const [isFullyLoaded, setIsFullyLoaded] = useState(false)
-  const [message, setMessage] = useState<Message>(() => pickRandomMessage())
+  const [message, setMessage] = useState<Message>(ADVANCED_TRANSMISSIONS[0])
   const [replayKey, setReplayKey] = useState(0)
   const [selectedPresetIndex, setSelectedPresetIndex] = useState(0)
   const [palette, setPalette] = useState<PaletteKey>('neon')
