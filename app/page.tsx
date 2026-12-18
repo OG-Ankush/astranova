@@ -1,4 +1,3 @@
-```tsx
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -1906,4 +1905,3 @@ export default function AstraNovaApp() {
     </MotionConfig>
   );
 }
-```
