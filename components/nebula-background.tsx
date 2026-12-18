@@ -1,4 +1,3 @@
-```tsx
 'use client'
 
 import { useEffect, useRef } from 'react'
@@ -303,4 +302,3 @@ export function NebulaBackground() {
 }
 
 export default NebulaBackground
-```
