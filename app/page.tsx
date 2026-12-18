@@ -1773,7 +1773,7 @@ export default function AstraNovaApp() {
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
                           <Brain className="h-6 w-6 text-fuchsia-300" />
-                          <h3 className="text-lg font-bold text-slate-100">COSMOS SOUNDS</h3>
+                          <h3 className="text-lg font-bold text-slate-100">AI TECHNOLOGY</h3>
                         </div>
                         <span className="text-[10px] bg-fuchsia-950/80 text-fuchsia-300 px-2 py-0.5 rounded border border-fuchsia-800/70 whitespace-nowrap">COMING SOON</span>
                       </div>
