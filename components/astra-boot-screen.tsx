@@ -240,7 +240,6 @@ export function AstraBootScreen({
     completedRef.current = false
     setProgress(0)
     setLaunching(false)
-    setMessage(pickRandomMessage())
 
     const duration = fast ? fastDurationMs : durationMs
     const started = performance.now()
