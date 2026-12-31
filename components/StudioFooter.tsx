@@ -4,6 +4,7 @@ export interface StudioProject {
   name: string
   tagline: string
   url: string
+  logo?: string
 }
 
 export interface StudioFooterProps {
@@ -20,6 +21,7 @@ export const STUDIO_PROJECTS: readonly StudioProject[] = [
     name: 'NEXUS',
     tagline: 'Fictional Cyber Simulation',
     url: 'https://novus-nexus1.vercel.app',
+    logo: '/nexus-logo.png',
   },
 ]
 
@@ -60,12 +62,25 @@ export function StudioFooter({ className }: StudioFooterProps) {
                   rel="noopener noreferrer"
                   className="group flex h-full items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3 transition-colors hover:border-cyan-400/50 hover:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
                 >
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-slate-100 transition-colors group-hover:text-cyan-300">
-                      {project.name}
-                    </span>
-                    <span className="block text-[11px] leading-relaxed text-slate-500">
-                      {project.tagline}
+                  <span className="flex min-w-0 items-center gap-3">
+                    {project.logo ? (
+                      <img
+                        src={project.logo}
+                        alt=""
+                        width={36}
+                        height={36}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-9 w-9 shrink-0 rounded-lg border border-cyan-400/25 object-cover"
+                      />
+                    ) : null}
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-slate-100 transition-colors group-hover:text-cyan-300">
+                        {project.name}
+                      </span>
+                      <span className="block text-[11px] leading-relaxed text-slate-500">
+                        {project.tagline}
+                      </span>
                     </span>
                   </span>
                   <ArrowUpRight

@@ -1,12 +1,18 @@
 {
-  "name": "AstraNOVA — Explore the Universe",
+  "name": "AstraNOVA — Interactive 3D Space & Astrophysics Explorer",
   "short_name": "AstraNOVA",
-  "description": "A companion space for ideas in orbit. Created & Engineered by Ankush Pal.",
+  "description": "Explore the solar system, simulate black holes, track lunar cycles, calculate planetary age/weight, and listen to real NASA space sonifications in an interactive 3D workspace.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b111b",
   "theme_color": "#0b111b",
   "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
