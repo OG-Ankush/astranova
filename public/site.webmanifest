@@ -1,0 +1,23 @@
+{
+  "name": "AstraNOVA — Explore the Universe",
+  "short_name": "AstraNOVA",
+  "description": "A companion space for ideas in orbit. Created & Engineered by Ankush Pal.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b111b",
+  "theme_color": "#0b111b",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

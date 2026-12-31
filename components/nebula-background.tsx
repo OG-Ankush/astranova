@@ -27,8 +27,6 @@ const vertexShader = `
 `
 
 const fragmentShader = `
-  precision mediump float;
-
   uniform float time;
   uniform vec2 pointer;
 

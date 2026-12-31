@@ -6,6 +6,8 @@ import { BlackHoleSimulator } from '@/components/black-hole-simulator';
 import { AstraBootScreen } from '@/components/astra-boot-screen';
 import { CosmicScaleSimulator } from '@/components/cosmic-scale-simulator';
 import { NebulaBackground } from '@/components/nebula-background';
+import { StudioFooter } from '@/components/StudioFooter';
+import { IstClock } from '@/components/IstClock';
 import {
   Brain,
   CircleDot,
@@ -429,7 +431,6 @@ export default function AstraNovaApp() {
 
   const [feedbackStatus, setFeedbackStatus] = useState('');
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
-  const [istTimeStr, setIstTimeStr] = useState('');
 
   const audioContextRef = useRef<AudioContext | null>(null);
   const masterGainRef = useRef<GainNode | null>(null);
@@ -522,27 +523,6 @@ export default function AstraNovaApp() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      const options: Intl.DateTimeFormatOptions = {
-        timeZone: 'Asia/Kolkata',
-        hour12: true,
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      };
-      setIstTimeStr(now.toLocaleString('en-IN', options));
-    };
-
-    updateTime();
-    const interval = window.setInterval(updateTime, 1000);
-    return () => window.clearInterval(interval);
   }, []);
 
   useEffect(() => {
@@ -903,8 +883,7 @@ export default function AstraNovaApp() {
 
             <div className="fixed inset-0 pointer-events-none z-0">
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black opacity-95" />
-              <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-[140px] animate-pulse" />
-              <div className="absolute bottom-1/4 right-1/4 w-[600px] h-[600px] bg-cyan-600/10 rounded-full blur-[160px] animate-pulse" />
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_25%_25%,rgba(79,70,229,0.14),transparent_55%),radial-gradient(ellipse_at_75%_75%,rgba(8,145,178,0.14),transparent_55%)]" />
               <div className="absolute inset-0 bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:36px_36px] opacity-15" />
             </div>
 
@@ -1820,7 +1799,10 @@ export default function AstraNovaApp() {
               )}
             </main>
 
-            <footer className="astranova-footer relative z-20 mt-12 border-t border-cyan-400/20 bg-slate-950/95 px-6 py-10 font-mono text-xs text-slate-400">
+            <section
+              aria-label="Site navigation, telemetry, and feedback"
+              className="astranova-footer relative z-20 mt-12 border-t border-cyan-400/20 bg-slate-950/95 px-6 py-10 font-mono text-xs text-slate-400"
+            >
               <div className="astranova-footer-grid">
                 <div>
                   <div className="mb-3 text-lg font-black tracking-[0.16em] text-white">ASTRA<span className="text-cyan-300">NOVA</span></div>
@@ -1843,6 +1825,7 @@ export default function AstraNovaApp() {
                     <span>Active Nodes: <b className="text-cyan-300">1.4B</b></span>
                     <span>CANVAS FPS: <b className="text-emerald-300">60</b></span>
                     <span>Atmospheric Density: <b className="text-emerald-300">Optimal</b></span>
+                    <IstClock />
                     <button
                       type="button"
                       onClick={() => replayBoot(false)}
@@ -1881,24 +1864,9 @@ export default function AstraNovaApp() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl text-[11px] text-cyan-300">
-                <Clock className="h-3.5 w-3.5 text-cyan-400" />
-                <span>IST: {istTimeStr || 'Loading Indian Standard Time...'}</span>
-              </div>
+            </section>
 
-              <div className="flex items-center gap-4 text-[11px]">
-                <a
-                  href="https://v0-novus-verifi-ai.vercel.app"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-cyan-400 transition-colors flex items-center gap-1"
-                >
-                  <span>Verifi.ai</span>
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-                <span>Built and maintained by Ankush Pal. All rights reserved. © 2026.</span>
-              </div>
-            </footer>
+            <StudioFooter />
           </motion.div>
         )}
       </AnimatePresence>
